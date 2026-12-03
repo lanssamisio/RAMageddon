@@ -1,26 +1,35 @@
 """Salas do jogo: dados, mapa de colisão, itens e portal."""
 
 import math
+import random
 from pathlib import Path
 
 import pygame
 
+from .boss import Boss
 from .config import (
     ALTURA,
+    ARMA_TIRO_DANO,
+    CHANCE_CORACAO,
     COLUNAS,
     COR_PAREDE,
     ESPESSURA_BORDA_EO,
     ESPESSURA_BORDA_NS,
     FRAMES_REPETICAO_PORTAL,
+    JOGADOR_VIDAS,
     LARGURA,
     LINHAS,
     TILE,
 )
+from .inimigos import Inimigo
 from .sprites import fatiar_spritesheet
+
+TIPOS_INIMIGO = {"inimigo": Inimigo, "boss": Boss}
 
 # A troca de sala acontece só pelos portais. Todos começam desligados;
 # F6 liga o portal da sala atual na frente do jogador.
 # "itens": lista de (tipo, x, y) em pixels.
+# "inimigos": lista de (tipo, x, y) em pixels; o portal só abre quando todos morrem.
 
 
 def dados_portal(destino, ativo=False):
@@ -56,6 +65,13 @@ DADOS_SALAS = {
         "nome": "Sala 2 - Tutorial",
         "piso": (70, 95, 70),
         "fundo": "assets/images/sala2.png",
+        # Tutorial: derrote todos para abrir o portal.
+        "inimigos": [
+            ("inimigo", 200, 175),
+            ("inimigo", 600, 175),
+            ("inimigo", 400, 455),
+        ],
+        "dica": "Derrote os inimigos para abrir o portal (Espaco ou J ataca)",
         # Paredes internas: (coluna, linha) em tiles de 25px.
         # Esquerda: coluna 3 (linhas 5-14) e coluna 4 (linhas 8-13).
         # Direita: espelho nas colunas 28 e 27, mesmas linhas.
@@ -70,6 +86,8 @@ DADOS_SALAS = {
     3: {
         "nome": "Sala 3 - Chefe 1",
         "piso": (95, 70, 70),
+        # O boss nasce no topo, longe do jogador (que entra no centro).
+        "inimigos": [("boss", LARGURA // 2, 150)],
         "portal": dados_portal(4),
     },
     4: {
@@ -78,12 +96,7 @@ DADOS_SALAS = {
         "portal": dados_portal(5),
     },
     5: {
-        "nome": "Sala 5 - Chefe 3",
-        "piso": (85, 60, 95),
-        "portal": dados_portal(6),
-    },
-    6: {
-        "nome": "Sala 6 - Princesa",
+        "nome": "Sala 5 - Princesa",
         "piso": (95, 75, 90),
         # Volta para a sala 1.
         "portal": dados_portal(1),
@@ -134,6 +147,12 @@ class Item:
             pygame.draw.rect(superficie, (220, 225, 235), (centro_x - 3, centro_y - 14, 6, 18))   # lâmina
             pygame.draw.rect(superficie, (230, 190, 60), (centro_x - 8, centro_y + 4, 16, 4))     # guarda
             pygame.draw.rect(superficie, (130, 80, 40), (centro_x - 2, centro_y + 8, 4, 8))       # cabo
+        elif self.tipo == "coracao":
+            balanco = round(2 * math.cos(math.radians(pygame.time.get_ticks() / 4)))
+            pygame.draw.rect(superficie, (230, 40, 70), self.rect.move(0, balanco))
+        elif self.tipo == "arma_projetil":
+            balanco = round(2 * math.cos(math.radians(pygame.time.get_ticks() / 4)))
+            pygame.draw.rect(superficie, (255, 150, 30), self.rect.move(0, balanco))
         else:
             pygame.draw.rect(superficie, (255, 0, 255), self.rect)  # item desconhecido
 
@@ -195,7 +214,15 @@ class Sala:
         self.id = id_sala
         self.nome = dados["nome"]
         self.piso = dados["piso"]
+        self.dados = dados
         self.itens = [Item(*i) for i in dados.get("itens", [])]
+        self.dica = dados.get("dica")
+
+        # Combate: inimigos, tiros do boss, tiros do jogador e drops.
+        self.inimigos = self._criar_inimigos()
+        self.projeteis_boss = []
+        self.tiros_jogador = []
+        self.drops = []
 
         # Paredes internas em pixels: colidem, mas não são desenhadas (F2 as mostra).
         self.paredes = [
@@ -204,9 +231,9 @@ class Sala:
         ]
 
         self.portal = None
-        dados_portal = dados.get("portal")
-        if dados_portal:
-            self.portal = Portal(**dados_portal, raiz_projeto=raiz_projeto)
+        config_portal = dados.get("portal")
+        if config_portal:
+            self.portal = Portal(**config_portal, raiz_projeto=raiz_projeto)
 
         self.fundo = None
         caminho_fundo = dados.get("fundo")
@@ -220,13 +247,122 @@ class Sala:
         # O mapa é gerado uma vez: as bordas nunca mudam.
         self.mapa = gerar_mapa()
 
+    # --- Inimigos ---
+    def _criar_inimigos(self, extras=None):
+        inimigos = []
+        for indice, (tipo, x, y) in enumerate(self.dados.get("inimigos", [])):
+            extra = extras[indice] if extras else {}
+            inimigos.append(TIPOS_INIMIGO[tipo](x, y, **extra))
+        return inimigos
+
+    @property
+    def boss(self):
+        return next((e for e in self.inimigos if e.eh_boss), None)
+
+    @property
+    def limpa(self):
+        """True se a sala tem inimigos e todos já morreram."""
+        return bool(self.inimigos) and all(not e.vivo for e in self.inimigos)
+
+    def reiniciar(self):
+        """Depois de o jogador perder: inimigos de volta (o boss na fase em que estava)."""
+        extras = [{"fase_inicial": e.fase} if e.eh_boss else {} for e in self.inimigos]
+        self.inimigos = self._criar_inimigos(extras)
+        self.projeteis_boss.clear()
+        self.tiros_jogador.clear()
+        self.drops.clear()
+
+    def atualizar(self, dt, jogador):
+        """Inimigos, tiros, drops e o portal. Devolve um aviso (texto) ou None."""
+        aviso = None
+
+        # Espada: acerta inimigos e rebate tiros.
+        jogador.golpear(self.inimigos)
+        if jogador.atacando:
+            area = jogador.hitbox_espada()
+            for tiro in self.projeteis_boss:
+                if area.colliderect(tiro.rect):
+                    tiro.vivo = False
+
+        # Tiros do jogador: andam, somem nas paredes e ferem inimigos.
+        for tiro in self.tiros_jogador:
+            tiro.atualizar(dt, self)
+            if not tiro.vivo:
+                continue
+            for inimigo in self.inimigos:
+                if inimigo.vivo and tiro.rect.colliderect(inimigo.rect):
+                    inimigo.levar_dano(ARMA_TIRO_DANO, tiro.rect.center)
+                    tiro.vivo = False
+                    break
+        self.tiros_jogador = [t for t in self.tiros_jogador if t.vivo]
+
+        for inimigo in self.inimigos:
+            inimigo.atualizar(dt, self, jogador)
+
+            if inimigo.pode_ferir and inimigo.rect.colliderect(jogador.rect) and jogador.levar_dano(inimigo.rect.center):
+                inimigo.ao_ferir(jogador)
+
+            if inimigo.eh_boss:
+                if inimigo.anuncio:
+                    aviso, inimigo.anuncio = inimigo.anuncio, None
+                if inimigo.coracao_pendente:
+                    inimigo.coracao_pendente = False
+                    self.drops.append(Item("coracao", LARGURA // 2, ALTURA - 5 * TILE, 18))
+                if inimigo.limpar_projeteis:
+                    inimigo.limpar_projeteis = False
+                    self.projeteis_boss.clear()
+
+            if not inimigo.vivo and not inimigo.drop_tratado:
+                inimigo.drop_tratado = True
+                if inimigo.eh_boss:
+                    self.projeteis_boss.clear()
+                    self.drops.append(Item("arma_projetil", *inimigo.rect.center, 18))
+                    aviso = "Chefe derrotado! Pegue a arma dele."
+                elif random.random() < CHANCE_CORACAO:
+                    self.drops.append(Item("coracao", *inimigo.rect.center, 18))
+
+        for tiro in self.projeteis_boss:
+            tiro.atualizar(dt, self)
+            if tiro.vivo and tiro.rect.colliderect(jogador.rect) and jogador.levar_dano(tiro.rect.center):
+                tiro.vivo = False
+        self.projeteis_boss = [t for t in self.projeteis_boss if t.vivo]
+
+        for drop in self.drops:
+            if drop.coletado or not jogador.rect.colliderect(drop.rect):
+                continue
+            if drop.tipo == "coracao":
+                if jogador.vidas < JOGADOR_VIDAS:
+                    drop.coletado = True
+                    jogador.curar()
+            elif drop.tipo == "arma_projetil":
+                drop.coletado = True
+                jogador.tem_arma = True
+                aviso = "Arma do chefe adquirida! O portal se abriu!"
+        self.drops = [d for d in self.drops if not d.coletado]
+
+        # Limpou a sala: o portal abre quando não falta recompensa no chão.
+        arma_pendente = any(
+            drop.tipo == "arma_projetil" and not drop.coletado for drop in self.drops
+        )
+        if self.limpa and self.portal and not self.portal.ativo and not arma_pendente:
+            self.portal.ativo = True
+            if aviso is None:
+                boss = self.boss
+                if boss:
+                    segundos = int(boss.tempo_luta)
+                    aviso = f"Chefe derrotado em {segundos // 60}:{segundos % 60:02d}! O portal se abriu!"
+                else:
+                    aviso = "Inimigos derrotados! O portal se abriu!"
+
+        return aviso
+
     def tiles_solidos_perto(self, rect):
         """Tiles sólidas em contato: vizinhança do Rect e paredes internas."""
         resultado = []
         for linha in range(rect.top // TILE, rect.bottom // TILE + 1):
             for coluna in range(rect.left // TILE, rect.right // TILE + 1):
                 if 0 <= linha < LINHAS and 0 <= coluna < COLUNAS and self.mapa[linha][coluna] == "#":
-                        resultado.append(pygame.Rect(coluna * TILE, linha * TILE, TILE, TILE))
+                    resultado.append(pygame.Rect(coluna * TILE, linha * TILE, TILE, TILE))
 
         for parede in self.paredes:
             if parede.colliderect(rect):
@@ -252,6 +388,14 @@ class Sala:
 
         for item in self.itens:
             item.desenhar(superficie)
+        for drop in self.drops:
+            drop.desenhar(superficie)
+        for inimigo in self.inimigos:
+            inimigo.desenhar(superficie)
+        for tiro in self.projeteis_boss:
+            tiro.desenhar(superficie)
+        for tiro in self.tiros_jogador:
+            tiro.desenhar(superficie)
 
 
 def criar_salas(raiz_projeto=None):

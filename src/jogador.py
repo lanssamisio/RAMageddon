@@ -3,7 +3,19 @@
 import pygame
 
 from .carregador import carregar_quadros
-from .config import ALTURA, LARGURA
+from .config import (
+    ALTURA,
+    ARMA_TIRO_COOLDOWN,
+    ARMA_TIRO_VELOCIDADE,
+    ESPADA_DANO,
+    JOGADOR_INVULNERAVEL,
+    JOGADOR_RECUO,
+    JOGADOR_RECUO_TEMPO,
+    JOGADOR_VIDAS,
+    LARGURA,
+)
+from .fisica import mover
+from .projeteis import TiroJogador
 
 # --- Animações ---------------------------------------------------------------
 # A chave é a direção (x, y): (0,1) baixo | (0,-1) cima | (-1,0) esquerda | (1,0) direita.
@@ -54,6 +66,16 @@ class Jogador:
         self.tem_espada = False
         self.atacando = False
         self.timer_ataque = 0.0
+        self.tem_arma = False
+        self.cooldown_tiro = 0.0
+
+        # Combate: vidas, tempo sem poder ser ferido, empurrão e alvos já
+        # atingidos no golpe atual (cada golpe acerta cada alvo uma vez).
+        self.vidas = JOGADOR_VIDAS
+        self.invulneravel = 0.0
+        self.recuo = pygame.Vector2()
+        self.timer_recuo = 0.0
+        self.alvos_atingidos = []
 
         # Estado da animação: só anda quando alguma tecla de direção está segurada.
         self.andando = False
@@ -80,9 +102,37 @@ class Jogador:
         if self.tem_espada and not self.atacando:
             self.atacando = True
             self.timer_ataque = self.DURACAO_ATAQUE
+            self.alvos_atingidos = []
+
+    def atirar(self, alvo):
+        """Cria um tiro na direção do cursor, se a arma estiver pronta."""
+        if not self.tem_arma or self.cooldown_tiro > 0:
+            return None
+        if self.atacando or self.timer_recuo > 0:
+            return None
+
+        direcao = pygame.Vector2(alvo) - pygame.Vector2(self.rect.center)
+        if direcao.length_squared() == 0:
+            direcao = self.virado.copy()
+        self.cooldown_tiro = ARMA_TIRO_COOLDOWN
+        return TiroJogador(self.rect.center, direcao.normalize(), ARMA_TIRO_VELOCIDADE)
 
     # --- Lógica ---
     def atualizar(self, dt, sala):
+        if self.cooldown_tiro > 0:
+            self.cooldown_tiro = max(0.0, self.cooldown_tiro - dt)
+        if self.invulneravel > 0:
+            self.invulneravel -= dt
+
+        # Empurrão ao ser atingido: sem controle por um instante.
+        if self.timer_recuo > 0:
+            self.timer_recuo -= dt
+            passo = self.recuo * dt
+            mover(self.rect, self.posicao, passo.x, passo.y, sala)
+            self.andando = False
+            self.tempo_anim = 0.0
+            return
+
         # Ataque imobiliza o jogador e zera a animação até o timer acabar.
         if self.atacando:
             self.timer_ataque -= dt
@@ -103,41 +153,62 @@ class Jogador:
         self.tempo_anim = self.tempo_anim + dt if self.andando else 0.0
 
         # Move e resolve colisões no eixo X, depois no eixo Y.
-        self.posicao.x += direcao.x * self.VELOCIDADE * dt
-        self.rect.x = round(self.posicao.x)
-        for tile in sala.tiles_solidos_perto(self.rect):
-            if self.rect.colliderect(tile):
-                if direcao.x > 0:
-                    self.rect.right = tile.left
-                elif direcao.x < 0:
-                    self.rect.left = tile.right
-                # O Rect corrigiu a posição; sincroniza o float com ele.
-                self.posicao.x = self.rect.x
+        mover(
+            self.rect, self.posicao,
+            direcao.x * self.VELOCIDADE * dt,
+            direcao.y * self.VELOCIDADE * dt,
+            sala,
+        )
 
-        # Depois repete o processo no eixo Y.
-        self.posicao.y += direcao.y * self.VELOCIDADE * dt
-        self.rect.y = round(self.posicao.y)
-        for tile in sala.tiles_solidos_perto(self.rect):
-            if self.rect.colliderect(tile):
-                if direcao.y > 0:
-                    self.rect.bottom = tile.top
-                elif direcao.y < 0:
-                    self.rect.top = tile.bottom
-                self.posicao.y = self.rect.y
+    # --- Combate ---
+    def golpear(self, alvos):
+        """Aplica o golpe da espada nos alvos tocados (1 vez por alvo por golpe)."""
+        if not self.atacando:
+            return
+        area = self.hitbox_espada()
+        for alvo in alvos:
+            if alvo.vivo and alvo not in self.alvos_atingidos and area.colliderect(alvo.rect):
+                self.alvos_atingidos.append(alvo)
+                alvo.levar_dano(ESPADA_DANO, self.rect.center)
+
+    def levar_dano(self, origem, dano=1):
+        """Perde vida e é empurrado para longe de `origem`. True se o dano valeu."""
+        if self.invulneravel > 0 or self.vidas <= 0:
+            return False
+        self.vidas -= dano
+        self.invulneravel = JOGADOR_INVULNERAVEL
+
+        afastar = pygame.Vector2(self.rect.center) - pygame.Vector2(origem)
+        if afastar.length_squared() == 0:
+            afastar = pygame.Vector2(0, 1)
+        self.recuo = afastar.normalize() * JOGADOR_RECUO
+        self.timer_recuo = JOGADOR_RECUO_TEMPO
+        self.atacando = False
+        return True
+
+    def curar(self, quantidade=1):
+        self.vidas = min(JOGADOR_VIDAS, self.vidas + quantidade)
+
+    def renascer(self):
+        """Depois de perder todas as vidas: vida cheia, no centro, com folga."""
+        self.vidas = JOGADOR_VIDAS
+        self.timer_recuo = 0.0
+        self.atacando = False
+        self.posicionar_na_entrada()
+        self.invulneravel = 2.0
 
     def posicionar_na_entrada(self):
         """Coloca o jogador no centro da sala de destino."""
         self.posicao.x = LARGURA // 2 - self.TAMANHO // 2
         self.posicao.y = ALTURA // 2 - self.TAMANHO // 2
         self.rect.topleft = (round(self.posicao.x), round(self.posicao.y))
+        # Folga ao entrar numa sala, para os inimigos não pegarem de surpresa.
+        self.invulneravel = max(self.invulneravel, 1.0)
 
     def hitbox_espada(self):
         """Retângulo da área alcançada pela espada."""
-        comprimento, largura = 26, 10
-        if self.virado.x != 0:
-            area = pygame.Rect(0, 0, comprimento, largura)
-        else:
-            area = pygame.Rect(0, 0, largura, comprimento)
+        comprimento, largura = 34, 20
+        area = pygame.Rect(0, 0, comprimento, largura) if self.virado.x != 0 else pygame.Rect(0, 0, largura, comprimento)
         centro = pygame.Vector2(self.rect.center) + self.virado * (self.TAMANHO / 2 + comprimento / 2)
         area.center = (round(centro.x), round(centro.y))
         return area
@@ -176,6 +247,10 @@ class Jogador:
 
     # --- Desenho ---
     def desenhar(self, superficie):
+        # Pisca enquanto está invulnerável.
+        if self.invulneravel > 0 and int(self.invulneravel * 12) % 2 == 0:
+            return
+
         quadro = self._quadro_atual()
         if quadro:
             # O sprite é maior que a hitbox: alinhamos os pés na base dela.

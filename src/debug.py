@@ -5,8 +5,8 @@ Tudo é desenhado depois do jogo, então nada aqui mexe na física.
   F1  liga/desliga o debug inteiro
   F2  colisão: tiles sólidas e tiles encostando no jogador
   F3  grade de tiles
-  F4  entidades: hitbox do jogador, espada, itens e portal
-  F5  informações: FPS, posição, direção, estado da transição
+  F4  entidades: hitbox do jogador, espada, itens, portal, inimigos e tiros
+  F5  informações: FPS, posição, direção, transição, vidas, inimigos e boss
   F6  invoca o portal da sala na frente do jogador (sem chefe/inimigos)
 """
 
@@ -172,6 +172,15 @@ class Debug:
         if sala.portal:
             pygame.draw.rect(superficie, (255, 0, 220), sala.portal.rect, 2)
 
+        for inimigo in sala.inimigos:
+            if inimigo.vivo:
+                cor = (255, 60, 60) if inimigo.pode_ferir else (90, 160, 255)
+                pygame.draw.rect(superficie, cor, inimigo.rect, 2)
+        for tiro in sala.projeteis_boss:
+            pygame.draw.rect(superficie, (255, 120, 0), tiro.rect, 1)
+        for drop in sala.drops:
+            pygame.draw.rect(superficie, (0, 200, 255), drop.rect, 2)
+
     def _desenhar_info(self, superficie, fonte, jogador, sala, relogio, dt, transicao):
         """Painel de texto com o estado do jogo no frame atual."""
         ligadas = ", ".join(
@@ -200,7 +209,16 @@ class Debug:
              f"    espada {jogador.tem_espada}"),
             (f"anim {jogador.tempo_anim:.2f}s    itens {coletados}/{len(sala.itens)}"
              f"    portal {portal}"),
+            (f"vidas {jogador.vidas}    invulneravel {max(0, jogador.invulneravel):.1f}s"
+             f"    inimigos vivos {sum(1 for e in sala.inimigos if e.vivo)}/{len(sala.inimigos)}"),
         ]
+        boss = sala.boss
+        if boss:
+            segundos = int(boss.tempo_luta)
+            linhas.append(
+                f"boss {boss.estado}    fase {boss.fase}    vida {max(0, boss.vida)}"
+                f"    luta {segundos // 60}:{segundos % 60:02d}"
+            )
 
         # O fundo do painel acompanha o tamanho do maior texto.
         largura = max(fonte.size(linha)[0] for linha in linhas) + 12

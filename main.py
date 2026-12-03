@@ -4,7 +4,7 @@ import pygame
 
 from src.audio import musica
 from src.carregador import PASTA
-from src.config import ALTURA, FPS, LARGURA, TILE
+from src.config import ALTURA, BOSS_VIDA, DT_MAXIMO, FPS, JOGADOR_VIDAS, LARGURA, TILE
 from src.debug import Debug
 from src.jogador import Jogador
 from src.salas import criar_salas
@@ -19,11 +19,14 @@ def desenhar_texto(superficie, fonte, texto, centro_x, y, cor=(255, 255, 255)):
     superficie.blit(sombra, (x + 2, y + 2))
     superficie.blit(imagem, (x, y))
 
-# Hud dos colecion
-def desenhar_coletaveis(superficie, fonte, salas):
+# HUD dos coletáveis.
+def desenhar_coletaveis(superficie, fonte, salas, jogador):
     itens = [item for sala in salas.values() for item in sala.itens]
+    # A arma do chefe é um drop, então entra no total mesmo fora de sala.itens.
+    total = len(itens) + 1
+    coletados = sum(item.coletado for item in itens) + int(jogador.tem_arma)
     texto = fonte.render(
-        f"Coletaveis: {sum(item.coletado for item in itens)}/{len(itens)}",
+        f"Coletaveis: {coletados}/{total}",
         True, (255, 255, 255),
     )
     posicao = texto.get_rect(bottomleft=(10, ALTURA - 10))
@@ -32,9 +35,29 @@ def desenhar_coletaveis(superficie, fonte, salas):
 
 def desenhar_vidas(superficie, coracao, coracao_perdido, vidas):
     x_inicial = int(superficie.get_width() * 0.9) - 50
-    for indice in range(3):
+    for indice in range(JOGADOR_VIDAS):
         imagem = coracao if indice < vidas else coracao_perdido
         superficie.blit(imagem, (x_inicial + 40 * indice, 75))
+
+
+def desenhar_barra_boss(superficie, fonte, sala):
+    """Barra de vida do chefe embaixo da tela, com marcas nas trocas de fase."""
+    boss = sala.boss
+    if boss is None or not boss.vivo:
+        return
+
+    largura, altura = 360, 14
+    x = (LARGURA - largura) // 2
+    y = ALTURA - 40
+    desenhar_texto(superficie, fonte, f"CHEFE  -  fase {boss.fase}/3", LARGURA // 2, y - 24)
+
+    pygame.draw.rect(superficie, (30, 0, 0), (x, y, largura, altura))
+    largura_vida = round(largura * max(0, boss.vida) / BOSS_VIDA)
+    pygame.draw.rect(superficie, (210, 50, 60), (x, y, largura_vida, altura))
+    pygame.draw.rect(superficie, (255, 255, 255), (x, y, largura, altura), 2)
+    for terco in (1, 2):
+        marca = x + largura * terco // 3
+        pygame.draw.line(superficie, (255, 255, 255), (marca, y), (marca, y + altura), 2)
 
 
 def main():
@@ -64,7 +87,6 @@ def main():
     jogador = Jogador(12 * TILE, 15 * TILE)
     transicao = Transicao()
     debug = Debug()
-    vidas = 3
 
     mensagem = ""
     timer_mensagem = 0.0
@@ -73,7 +95,8 @@ def main():
     while rodando:
         # dt é o tempo do frame em segundos; usar dt deixa o movimento
         # e a animação consistentes mesmo se o FPS variar.
-        dt = relogio.tick(FPS) / 1000
+        # DT_MAXIMO evita que uma travada faça o jogador/boss atravessar paredes.
+        dt = min(relogio.tick(FPS) / 1000, DT_MAXIMO)
 
         # --- 1. EVENTOS ---
         for evento in pygame.event.get():
@@ -104,8 +127,28 @@ def main():
                         mensagem = "A espada abriu um portal!"
                         timer_mensagem = 4.0
 
+            # Arma ganha do chefe: segurar o botão esquerdo mira no cursor.
+            if jogador.tem_arma and pygame.mouse.get_pressed()[0]:
+                tiro = jogador.atirar(pygame.mouse.get_pos())
+                if tiro:
+                    sala.tiros_jogador.append(tiro)
+
+            # Inimigos, tiros, corações e portal da sala.
+            aviso = sala.atualizar(dt, jogador)
+            if aviso:
+                mensagem = aviso
+                timer_mensagem = 4.0
+
+            # Perdeu todas as vidas: a sala recomeça (o boss volta na mesma fase).
+            if jogador.vidas <= 0:
+                sala.reiniciar()
+                jogador.renascer()
+                mensagem = "Voce caiu! Tente de novo."
+                timer_mensagem = 3.0
+
             # Única forma de trocar de sala: entrar no portal ativo.
             if sala.portal and sala.portal.ativo and jogador.rect.colliderect(sala.portal.rect):
+                sala.tiros_jogador.clear()
                 transicao.iniciar(sala.portal.destino)
         else:
             # Durante a transição o gameplay pausa e só o efeito é atualizado.
@@ -122,12 +165,18 @@ def main():
         sala.desenhar(canvas)
         jogador.desenhar(canvas)
         debug.desenhar(canvas, fonte, jogador, sala, relogio, dt, transicao)
-        desenhar_coletaveis(canvas, fonte, salas)
+        desenhar_coletaveis(canvas, fonte, salas, jogador)
         canvas.blit(fonte.render(sala.nome, True, (255, 255, 255)), (10, 8))
-        desenhar_vidas(canvas, coracao, coracao_perdido, vidas)
+        if jogador.tem_arma:
+            arma = fonte.render("Arma: orbe (mouse)", True, (120, 220, 255))
+            canvas.blit(arma, (10, 30))
+        desenhar_vidas(canvas, coracao, coracao_perdido, jogador.vidas)
+        desenhar_barra_boss(canvas, fonte, sala)
 
         if sala.id == 1 and not jogador.tem_espada:
             desenhar_texto(canvas, fonte_grande, "Pegue a espada no pedestal", LARGURA // 2, ALTURA - 90)
+        elif sala.dica and not sala.limpa and timer_mensagem <= 0:
+            desenhar_texto(canvas, fonte, sala.dica, LARGURA // 2, ALTURA - 90)
         if timer_mensagem > 0:
             desenhar_texto(canvas, fonte_grande, mensagem, LARGURA // 2, ALTURA - 90, (255, 235, 120))
 
