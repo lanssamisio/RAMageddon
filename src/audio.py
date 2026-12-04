@@ -2,25 +2,29 @@ from pathlib import Path
 
 import pygame
 
-# Na a pasta raiz do projeto deve voltar duas pastas a partir deste arquivo
+# A raiz do projeto fica duas pastas acima deste arquivo.
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
-# Caminho até a pasta
+# Pasta dos arquivos de áudio.
 AUDIO_DIR = ROOT_DIR / "assets" / "audio"
 
+_musica_atual = None
 
-def musica(volume=0.5):
-    """Carrega e toca a música de fundo em loop infinito."""
-    pygame.mixer.init()
 
-    # caminho até a música
-    caminho = AUDIO_DIR / "1_come_to.mp3"
+def tocar_musica(nome_arquivo, volume=0.3):
+    """Carrega e toca uma música em loop infinito, sem reiniciar a mesma faixa."""
+    global _musica_atual
+    if _musica_atual == nome_arquivo:
+        return
 
-    # Carrega a música na memória do mixer
+    if not pygame.mixer.get_init():
+        pygame.mixer.init()
+
+    caminho = AUDIO_DIR / nome_arquivo
+    if not caminho.exists():
+        return
+
     pygame.mixer.music.load(caminho)
-
-    # Ajusta o volume (vai de 0.0 mudo até 1.0 máximo)
     pygame.mixer.music.set_volume(volume)
-
-    # Tocar música, loops=-1 faz ela repetir para sempre
     pygame.mixer.music.play(loops=-1)
+    _musica_atual = nome_arquivo

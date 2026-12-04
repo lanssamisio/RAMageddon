@@ -36,7 +36,6 @@ ESTADOS_SEGUROS = ("exausto", "transicao", "entrada")
 class Boss(Inimigo):
     """Chefe de 3 fases: persegue, avisa, investe, atira e fica exausto."""
 
-    tipo = "boss"
     eh_boss = True
     TAMANHO = BOSS_TAMANHO
     VIDA = BOSS_VIDA
@@ -158,7 +157,6 @@ class Boss(Inimigo):
         elif self.estado == "atirar" and not self.disparou and self.timer <= 0.3:
             self._disparar(sala)
             self.disparou = True
-
 
         if self.timer <= 0:
             self._proximo_passo()

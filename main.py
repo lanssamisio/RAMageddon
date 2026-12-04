@@ -2,9 +2,20 @@
 
 import pygame
 
-from src.audio import musica
+from src.audio import tocar_musica
 from src.carregador import PASTA
-from src.config import ALTURA, BOSS_VIDA, DT_MAXIMO, FPS, JOGADOR_VIDAS, LARGURA, TILE
+from src.config import (
+    ALTURA,
+    BOSS_VIDA,
+    DT_MAXIMO,
+    FPS,
+    JOGADOR_VIDAS,
+    LARGURA,
+    MUSICA_BOSS,
+    MUSICA_BOSS2,
+    MUSICA_PADRAO,
+    TILE,
+)
 from src.debug import Debug
 from src.jogador import Jogador
 from src.salas import criar_salas
@@ -18,6 +29,7 @@ def desenhar_texto(superficie, fonte, texto, centro_x, y, cor=(255, 255, 255)):
     x = centro_x - imagem.get_width() // 2
     superficie.blit(sombra, (x + 2, y + 2))
     superficie.blit(imagem, (x, y))
+
 
 # HUD dos coletáveis.
 def desenhar_coletaveis(superficie, fonte, salas, jogador):
@@ -64,7 +76,7 @@ def main():
     # --- Inicialização ---
     pygame.init()
     tela = pygame.display.set_mode((LARGURA, ALTURA))
-    musica()
+    tocar_musica(MUSICA_PADRAO)
     pygame.display.set_caption("RAMargedom")
     relogio = pygame.time.Clock()
     fonte = pygame.font.Font(None, 28)
@@ -119,7 +131,7 @@ def main():
             # Coleta de itens por colisão com o jogador.
             for item in sala.itens:
                 if not item.coletado and jogador.rect.colliderect(item.rect):
-                    item.coletado = True
+                    item.coletar()
                     if item.tipo == "espada":
                         # Na sala 1, pegar a espada ativa o portal.
                         jogador.tem_espada = True
@@ -156,6 +168,12 @@ def main():
                 # No pico da pixelização a troca de sala não é visível.
                 sala = salas[transicao.sala_destino]
                 jogador.posicionar_na_entrada()
+                if sala.id == 4:
+                    tocar_musica(MUSICA_BOSS2)
+                elif sala.boss:
+                    tocar_musica(MUSICA_BOSS)
+                else:
+                    tocar_musica(MUSICA_PADRAO)
 
         if timer_mensagem > 0:
             timer_mensagem -= dt

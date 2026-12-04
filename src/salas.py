@@ -13,6 +13,10 @@ from .config import (
     CHANCE_CORACAO,
     COLUNAS,
     COR_PAREDE,
+    ESPADA_COLUNAS,
+    ESPADA_ESCALA,
+    ESPADA_LINHAS,
+    ESPADA_QUADROS_POR_SEGUNDO,
     ESPESSURA_BORDA_EO,
     ESPESSURA_BORDA_NS,
     FRAMES_REPETICAO_PORTAL,
@@ -21,10 +25,15 @@ from .config import (
     LINHAS,
     TILE,
 )
-from .inimigos import Inimigo
+from .inimigos import Aranha, Drone, Inimigo
 from .sprites import fatiar_spritesheet
 
-TIPOS_INIMIGO = {"inimigo": Inimigo, "boss": Boss}
+TIPOS_INIMIGO = {
+    "aranha": Aranha,
+    "drone": Drone,
+    "inimigo": Inimigo,
+    "boss": Boss,
+}
 
 # A troca de sala acontece só pelos portais. Todos começam desligados;
 # F6 liga o portal da sala atual na frente do jogador.
@@ -67,9 +76,9 @@ DADOS_SALAS = {
         "fundo": "assets/images/sala2.png",
         # Tutorial: derrote todos para abrir o portal.
         "inimigos": [
-            ("inimigo", 200, 175),
-            ("inimigo", 600, 175),
-            ("inimigo", 400, 455),
+            ("aranha", 200, 175),
+            ("aranha", 600, 175),
+            ("drone", 400, 455),
         ],
         "dica": "Derrote os inimigos para abrir o portal (Espaco ou J ataca)",
         # Paredes internas: (coluna, linha) em tiles de 25px.
@@ -86,6 +95,7 @@ DADOS_SALAS = {
     3: {
         "nome": "Sala 3 - Chefe 1",
         "piso": (95, 70, 70),
+        "fundo": "assets/images/boss_arena.png",
         # O boss nasce no topo, longe do jogador (que entra no centro).
         "inimigos": [("boss", LARGURA // 2, 150)],
         "portal": dados_portal(4),
@@ -93,6 +103,7 @@ DADOS_SALAS = {
     4: {
         "nome": "Sala 4 - Chefe 2",
         "piso": (95, 85, 60),
+        "fundo": "assets/images/boss_arena2.png",
         "portal": dados_portal(5),
     },
     5: {
@@ -126,27 +137,46 @@ def gerar_mapa():
 class Item:
     """Um item no chão que o jogador pega ao encostar."""
 
-    def __init__(self, tipo, x, y, tamanho=22):
+    def __init__(self, tipo, x, y, tamanho=22, raiz_projeto=None):
         self.tipo = tipo
         self.rect = pygame.Rect(0, 0, tamanho, tamanho)
         self.rect.center = (x, y)
         self.coletado = False
+        self.tempo_coleta = None
+        self.frames_espada = []
+
+        if tipo == "espada":
+            raiz = Path(raiz_projeto) if raiz_projeto else Path(__file__).resolve().parent.parent
+            caminho = raiz / "assets" / "images" / "espada.png"
+            folha = pygame.image.load(str(caminho)).convert_alpha()
+            self.frames_espada = [
+                pygame.transform.scale(quadro, ESPADA_ESCALA)
+                for quadro in fatiar_spritesheet(folha, ESPADA_COLUNAS, ESPADA_LINHAS)
+            ]
+
+    def coletar(self):
+        """Marca o item como coletado; a espada inicia a animação de retirada."""
+        self.coletado = True
+        if self.tipo == "espada":
+            self.tempo_coleta = pygame.time.get_ticks()
 
     def desenhar(self, superficie):
-        if self.coletado:
+        if self.coletado and self.tipo != "espada":
             return
+
         centro_x, centro_y = self.rect.center
         if self.tipo == "espada":
-            # Pedestal de pedra
-            pygame.draw.rect(superficie, (110, 110, 120), (centro_x - 18, centro_y + 4, 36, 18))
-            pygame.draw.rect(superficie, (80, 80, 90), (centro_x - 18, centro_y + 4, 36, 18), 2)
+            if self.tempo_coleta is None:
+                indice = 0
+            else:
+                passos = (
+                    pygame.time.get_ticks() - self.tempo_coleta
+                ) * ESPADA_QUADROS_POR_SEGUNDO // 1000
+                indice = min(1 + passos, len(self.frames_espada) - 1)
 
-            # O balanço usa pygame.time.get_ticks(), independente do FPS.
-            balanco = round(2 * math.cos(math.radians(pygame.time.get_ticks() / 4)))
-            centro_y -= 6 + balanco
-            pygame.draw.rect(superficie, (220, 225, 235), (centro_x - 3, centro_y - 14, 6, 18))   # lâmina
-            pygame.draw.rect(superficie, (230, 190, 60), (centro_x - 8, centro_y + 4, 16, 4))     # guarda
-            pygame.draw.rect(superficie, (130, 80, 40), (centro_x - 2, centro_y + 8, 4, 8))       # cabo
+            quadro = self.frames_espada[indice]
+            posicao = quadro.get_rect(midbottom=(centro_x, centro_y + 22))
+            superficie.blit(quadro, posicao)
         elif self.tipo == "coracao":
             balanco = round(2 * math.cos(math.radians(pygame.time.get_ticks() / 4)))
             pygame.draw.rect(superficie, (230, 40, 70), self.rect.move(0, balanco))
@@ -215,7 +245,7 @@ class Sala:
         self.nome = dados["nome"]
         self.piso = dados["piso"]
         self.dados = dados
-        self.itens = [Item(*i) for i in dados.get("itens", [])]
+        self.itens = [Item(*i, raiz_projeto=raiz_projeto) for i in dados.get("itens", [])]
         self.dica = dados.get("dica")
 
         # Combate: inimigos, tiros do boss, tiros do jogador e drops.
@@ -246,6 +276,18 @@ class Sala:
 
         # O mapa é gerado uma vez: as bordas nunca mudam.
         self.mapa = gerar_mapa()
+
+    @property
+    def area_jogavel(self):
+        """Área interna da sala, sem as paredes das bordas."""
+        margem_x = ESPESSURA_BORDA_EO * TILE
+        margem_y = ESPESSURA_BORDA_NS * TILE
+        return pygame.Rect(
+            margem_x,
+            margem_y,
+            LARGURA - 2 * margem_x,
+            ALTURA - 2 * margem_y,
+        )
 
     # --- Inimigos ---
     def _criar_inimigos(self, extras=None):

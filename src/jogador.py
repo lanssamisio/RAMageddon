@@ -1,5 +1,8 @@
 """O personagem: movimento em 4 direções, ataque com espada e animação de andar."""
 
+import math
+from pathlib import Path
+
 import pygame
 
 from .carregador import carregar_quadros
@@ -8,6 +11,10 @@ from .config import (
     ARMA_TIRO_COOLDOWN,
     ARMA_TIRO_VELOCIDADE,
     ESPADA_DANO,
+    GOLPE_ANGULO_BASE,
+    GOLPE_COLUNAS,
+    GOLPE_ESCALA,
+    GOLPE_LINHAS,
     JOGADOR_INVULNERAVEL,
     JOGADOR_RECUO,
     JOGADOR_RECUO_TEMPO,
@@ -16,6 +23,7 @@ from .config import (
 )
 from .fisica import mover
 from .projeteis import TiroJogador
+from .sprites import fatiar_spritesheet
 
 # --- Animações ---------------------------------------------------------------
 # A chave é a direção (x, y): (0,1) baixo | (0,-1) cima | (-1,0) esquerda | (1,0) direita.
@@ -44,6 +52,22 @@ TECLAS_DIRECAO = {
     pygame.K_RIGHT: (1, 0), pygame.K_d: (1, 0),
 }
 TECLAS_ATAQUE = (pygame.K_SPACE, pygame.K_j)
+
+_cache_golpe = None
+
+
+def carregar_golpe():
+    """Carrega a animação do golpe uma vez e reaproveita nos próximos frames."""
+    global _cache_golpe
+    if _cache_golpe is None:
+        raiz = Path(__file__).resolve().parent.parent
+        folha = pygame.image.load(str(raiz / "assets" / "images" / "golpe.png"))
+        folha = folha.convert_alpha()
+        _cache_golpe = [
+            pygame.transform.scale(quadro, GOLPE_ESCALA)
+            for quadro in fatiar_spritesheet(folha, GOLPE_COLUNAS, GOLPE_LINHAS)
+        ]
+    return _cache_golpe
 
 
 class Jogador:
@@ -264,6 +288,12 @@ class Jogador:
 
         # O ataque é desenhado por cima do personagem.
         if self.atacando:
-            area = self.hitbox_espada()
-            pygame.draw.rect(superficie, (225, 230, 240), area)
-            pygame.draw.rect(superficie, (130, 80, 40), area, 1)
+            quadros = carregar_golpe()
+            progresso = 1 - max(0.0, self.timer_ataque) / self.DURACAO_ATAQUE
+            indice = min(int(progresso * len(quadros)), len(quadros) - 1)
+            quadro = quadros[indice]
+
+            angulo = GOLPE_ANGULO_BASE + math.degrees(math.atan2(-self.virado.y, self.virado.x))
+            quadro = pygame.transform.rotate(quadro, angulo)
+            posicao = quadro.get_rect(center=self.hitbox_espada().center)
+            superficie.blit(quadro, posicao)

@@ -25,6 +25,18 @@ COR_PAREDE = (45, 45, 55)
 # mostrar a abertura completa, os últimos quadros ficam em loop.
 FRAMES_REPETICAO_PORTAL = 4
 
+# Espada no pedestal: frame 0 parado; ao coletar, anima até o último frame.
+ESPADA_COLUNAS = 4
+ESPADA_LINHAS = 3
+ESPADA_ESCALA = (96, 72)
+ESPADA_QUADROS_POR_SEGUNDO = 10
+
+# Golpe da espada: 12 quadros em sequência, usados durante DURACAO_ATAQUE.
+GOLPE_COLUNAS = 4
+GOLPE_LINHAS = 3
+GOLPE_ESCALA = (64, 57)
+GOLPE_ANGULO_BASE = 0
+
 # Efeito de pixelização da transição.
 # Valores maiores deixam blocos maiores; 1 = imagem normal.
 BLOCOS = [1, 2, 4, 8, 16, 32, 64]
@@ -34,6 +46,10 @@ DURACAO_TRANSICAO = 0.45  # segundos para pixelar e para voltar ao normal
 # Teclas implementadas em src/debug.py:
 # F1 liga/desliga; F2 colisão; F3 grade; F4 entidades; F5 info;
 # F6 invoca o portal na frente do jogador.
+
+MUSICA_PADRAO = "1_come_to.mp3"
+MUSICA_BOSS = "2_boss1.mp3"
+MUSICA_BOSS2 = "3_boss2.mp3"
 
 # --- Combate: jogador ---
 DT_MAXIMO = 0.05             # teto do dt (s): evita atravessar paredes em travadas
@@ -51,6 +67,17 @@ ARMA_TIRO_COOLDOWN = 0.25    # s entre tiros
 
 # --- Inimigos comuns ---
 CHANCE_CORACAO = 0.5         # chance de um inimigo comum derrubar um coração
+
+# Spritesheets 4x3 dos inimigos: 12 quadros, lidos da esquerda para a direita.
+ARANHA_COLUNAS = 4
+ARANHA_LINHAS = 3
+ARANHA_ESCALA = (48, 43)
+ARANHA_QUADROS_POR_SEGUNDO = 8
+
+DRONE_COLUNAS = 4
+DRONE_LINHAS = 3
+DRONE_ESCALA = (48, 32)
+DRONE_QUADROS_POR_SEGUNDO = 12
 
 # --- Boss ---
 # Meta: luta de ~3 minutos para um jogador cuidadoso. Para ajustar a duração,
