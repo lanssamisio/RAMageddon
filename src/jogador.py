@@ -72,7 +72,7 @@ def carregar_golpe():
 
 class Jogador:
     TAMANHO = 24
-    VELOCIDADE = 400        # pixels por segundo
+    VELOCIDADE = 250        # pixels por segundo
     DURACAO_ATAQUE = 0.25   # segundos
 
     def __init__(self, x, y):
