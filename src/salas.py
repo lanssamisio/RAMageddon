@@ -10,9 +10,13 @@ from .boss import Boss
 from .config import (
     ALTURA,
     ARMA_TIRO_DANO,
-    CHANCE_CORACAO,
+    CHANCE_POCAO,
     COLUNAS,
     COR_PAREDE,
+    CURATUDO_COLUNAS,
+    CURATUDO_ESCALA,
+    CURATUDO_LINHAS,
+    CURATUDO_QUADROS_POR_SEGUNDO,
     ESPADA_COLUNAS,
     ESPADA_ESCALA,
     ESPADA_LINHAS,
@@ -23,6 +27,10 @@ from .config import (
     JOGADOR_VIDAS,
     LARGURA,
     LINHAS,
+    POCAO_COLUNAS,
+    POCAO_ESCALA,
+    POCAO_LINHAS,
+    POCAO_QUADROS_POR_SEGUNDO,
     TILE,
 )
 from .inimigos import Aranha, Drone, Inimigo
@@ -144,6 +152,8 @@ class Item:
         self.coletado = False
         self.tempo_coleta = None
         self.frames_espada = []
+        self.frames_pocao = []
+        self.frames_cura_tudo = []
 
         if tipo == "espada":
             raiz = Path(raiz_projeto) if raiz_projeto else Path(__file__).resolve().parent.parent
@@ -152,6 +162,25 @@ class Item:
             self.frames_espada = [
                 pygame.transform.scale(quadro, ESPADA_ESCALA)
                 for quadro in fatiar_spritesheet(folha, ESPADA_COLUNAS, ESPADA_LINHAS)
+            ]
+
+        if tipo == "pocao":
+            raiz = Path(raiz_projeto) if raiz_projeto else Path(__file__).resolve().parent.parent
+            caminho = raiz / "assets" / "images" / "pocao_provisoria(1).png"
+            folha = pygame.image.load(str(caminho)).convert_alpha()
+            self.frames_pocao = [
+                pygame.transform.scale(quadro, POCAO_ESCALA)
+                for quadro in fatiar_spritesheet(folha, POCAO_COLUNAS, POCAO_LINHAS)
+            ]
+
+        #NEW: Carrega a spritesheet própria da poção que restaura toda a vida.
+        if tipo == "cura_tudo":
+            raiz = Path(raiz_projeto) if raiz_projeto else Path(__file__).resolve().parent.parent
+            caminho = raiz / "assets" / "images" / "curatudo.png"
+            folha = pygame.image.load(str(caminho)).convert_alpha()
+            self.frames_cura_tudo = [
+                pygame.transform.scale(quadro, CURATUDO_ESCALA)
+                for quadro in fatiar_spritesheet(folha, CURATUDO_COLUNAS, CURATUDO_LINHAS)
             ]
 
     def coletar(self):
@@ -177,15 +206,28 @@ class Item:
             quadro = self.frames_espada[indice]
             posicao = quadro.get_rect(midbottom=(centro_x, centro_y + 22))
             superficie.blit(quadro, posicao)
-        elif self.tipo == "coracao":
-            balanco = round(2 * math.cos(math.radians(pygame.time.get_ticks() / 4)))
-            pygame.draw.rect(superficie, (230, 40, 70), self.rect.move(0, balanco))
+        #NEW: Desenha a poção comum usando sua spritesheet animada.
+        elif self.tipo == "pocao":
+            indice = (
+                pygame.time.get_ticks()
+                * POCAO_QUADROS_POR_SEGUNDO
+                // 1000
+            ) % len(self.frames_pocao)
+            quadro = self.frames_pocao[indice]
+            superficie.blit(quadro, quadro.get_rect(center=self.rect.center))
         elif self.tipo == "arma_projetil":
             balanco = round(2 * math.cos(math.radians(pygame.time.get_ticks() / 4)))
             pygame.draw.rect(superficie, (255, 150, 30), self.rect.move(0, balanco))
-        else:
-            pygame.draw.rect(superficie, (255, 0, 255), self.rect)  # item desconhecido
 
+        #NEW: A poção cura-tudo usa animação e arte próprias.
+        elif self.tipo == "cura_tudo":
+            indice = (
+                pygame.time.get_ticks() * CURATUDO_QUADROS_POR_SEGUNDO // 1000
+            ) % len(self.frames_cura_tudo)
+            quadro = self.frames_cura_tudo[indice]
+            superficie.blit(quadro, quadro.get_rect(center=self.rect.center))
+        else:
+            pygame.draw.rect(superficie, (255, 0, 255), self.rect)
 
 class Portal:
     """Portal animado que leva o jogador para outra sala."""
@@ -349,7 +391,8 @@ class Sala:
                     aviso, inimigo.anuncio = inimigo.anuncio, None
                 if inimigo.coracao_pendente:
                     inimigo.coracao_pendente = False
-                    self.drops.append(Item("coracao", LARGURA // 2, ALTURA - 5 * TILE, 18))
+                    #NEW: A mudança de fase deixa uma poção comum para o inventário.
+                    self.drops.append(Item("pocao", LARGURA // 2, ALTURA - 5 * TILE, 18))
                 if inimigo.limpar_projeteis:
                     inimigo.limpar_projeteis = False
                     self.projeteis_boss.clear()
@@ -358,10 +401,15 @@ class Sala:
                 inimigo.drop_tratado = True
                 if inimigo.eh_boss:
                     self.projeteis_boss.clear()
-                    self.drops.append(Item("arma_projetil", *inimigo.rect.center, 18))
-                    aviso = "Chefe derrotado! Pegue a arma dele."
-                elif random.random() < CHANCE_CORACAO:
-                    self.drops.append(Item("coracao", *inimigo.rect.center, 18))
+                    x, y = inimigo.rect.center
+                    #NEW: O chefe derrotado deixa arma e cura-tudo em posições separadas.
+                    self.drops.append(Item("arma_projetil", x - 15, y, 18))
+                    self.drops.append(Item("cura_tudo", x + 15, y, 18))
+                    aviso = "Chefe derrotado! Pegue a arma e a poção cura-tudo."
+
+                #NEW: Inimigos comuns podem deixar poções para guardar.
+                elif random.random() < CHANCE_POCAO:
+                    self.drops.append(Item("pocao", *inimigo.rect.center, 18))
 
         for tiro in self.projeteis_boss:
             tiro.atualizar(dt, self)
@@ -372,13 +420,18 @@ class Sala:
         for drop in self.drops:
             if drop.coletado or not jogador.rect.colliderect(drop.rect):
                 continue
-            if drop.tipo == "coracao":
-                if jogador.vidas < JOGADOR_VIDAS:
-                    drop.coletado = True
-                    jogador.curar()
+            if drop.tipo == "pocao":
+                #NEW: Poções comuns são guardadas para uso posterior com H.
+                drop.coletado = True
+                jogador.adicionar_item("pocao")
+            elif drop.tipo == "cura_tudo":
+                #NEW: A cura-tudo restaura a vida imediatamente ao ser coletada.
+                drop.coletado = True
+                jogador.curar(JOGADOR_VIDAS)
             elif drop.tipo == "arma_projetil":
                 drop.coletado = True
-                jogador.tem_arma = True
+                #NEW: A arma do chefe também passa pelo método comum do inventário.
+                jogador.adicionar_item("arma")
                 aviso = "Arma do chefe adquirida! O portal se abriu!"
         self.drops = [d for d in self.drops if not d.coletado]
 

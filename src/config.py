@@ -57,7 +57,7 @@ JOGADOR_VIDAS = 3
 JOGADOR_INVULNERAVEL = 1.2   # s sem levar dano depois de ser atingido
 JOGADOR_RECUO = 320          # px/s do empurrão ao ser atingido
 JOGADOR_RECUO_TEMPO = 0.14   # s de empurrão (sem controle)
-ESPADA_DANO = 1
+ESPADA_DANO = 1.2  #NEW: Dano ajustado.
 
 # Arma de projéteis ganha ao derrotar o chefe (mouse).
 ARMA_TIRO_VELOCIDADE = 430   # px/s
@@ -66,7 +66,19 @@ ARMA_TIRO_TAMANHO = 8
 ARMA_TIRO_COOLDOWN = 0.25    # s entre tiros
 
 # --- Inimigos comuns ---
-CHANCE_CORACAO = 0.5         # chance de um inimigo comum derrubar um coração
+CHANCE_POCAO = 0.9  #NEW: Chance de um inimigo comum derrubar uma poção.
+
+#NEW: Configuração da spritesheet da poção comum.
+POCAO_COLUNAS = 2
+POCAO_LINHAS = 3
+POCAO_ESCALA = (24, 24)
+POCAO_QUADROS_POR_SEGUNDO = 8
+
+#NEW: Configuração da spritesheet da poção cura-tudo.
+CURATUDO_COLUNAS = 2
+CURATUDO_LINHAS = 3
+CURATUDO_ESCALA = (24, 24)
+CURATUDO_QUADROS_POR_SEGUNDO = 8
 
 # Spritesheets 4x3 dos inimigos: 12 quadros, lidos da esquerda para a direita.
 ARANHA_COLUNAS = 4

@@ -205,8 +205,9 @@ class Debug:
             f"sala {sala.id}    transicao {transicao.estado or '--'}",
             (f"pos ({jogador.rect.x}, {jogador.rect.y})    dir {direcao}"
              f"    tile {tile}"),
+            #NEW: O debug lê o estado da espada no inventário.
             (f"andando {jogador.andando}    atacando {jogador.atacando}"
-             f"    espada {jogador.tem_espada}"),
+             f"    espada {jogador.inventario['espada'] > 0}"),
             (f"anim {jogador.tempo_anim:.2f}s    itens {coletados}/{len(sala.itens)}"
              f"    portal {portal}"),
             (f"vidas {jogador.vidas}    invulneravel {max(0, jogador.invulneravel):.1f}s"

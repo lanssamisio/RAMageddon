@@ -52,6 +52,8 @@ TECLAS_DIRECAO = {
     pygame.K_RIGHT: (1, 0), pygame.K_d: (1, 0),
 }
 TECLAS_ATAQUE = (pygame.K_SPACE, pygame.K_j)
+#NEW: H usa uma poção guardada no inventário.
+TECLA_USAR_POCAO = pygame.K_h
 
 _cache_golpe = None
 
@@ -82,15 +84,20 @@ class Jogador:
         self.posicao = pygame.Vector2(x, y)
         self.rect.topleft = (round(x), round(y))
 
+        #NEW: Itens coletáveis e poções ficam registrados no inventário.
+        self.inventario = {
+            "espada": 0,
+            "arma": 0,
+            "pocao": 0,
+        }
+
         # Direção atual do olhar/ataque.
         self.virado = pygame.Vector2(0, 1)
 
         # Pilha de teclas de movimento para priorizar a última pressionada.
         self.pilha_teclas = []
-        self.tem_espada = False
         self.atacando = False
         self.timer_ataque = 0.0
-        self.tem_arma = False
         self.cooldown_tiro = 0.0
 
         # Combate: vidas, tempo sem poder ser ferido, empurrão e alvos já
@@ -105,6 +112,19 @@ class Jogador:
         self.andando = False
         self.tempo_anim = 0.0
 
+    #NEW: Adiciona itens e quantidades ao inventário.
+    def adicionar_item(self, tipo, quantidade=1):
+        self.inventario[tipo] += quantidade
+
+    #NEW: Só consome uma poção quando há vida para recuperar.
+    def usar_pocao(self):
+        if self.inventario["pocao"] == 0 or self.vidas >= JOGADOR_VIDAS:
+            return False
+
+        self.inventario["pocao"] -= 1
+        self.curar()
+        return True
+
     # --- Entrada ---
     def tratar_evento(self, evento):
         """Processa eventos pontuais (somente teclas pressionadas agora)."""
@@ -116,6 +136,9 @@ class Jogador:
             self.pilha_teclas.append(evento.key)
         elif evento.key in TECLAS_ATAQUE:
             self.atacar()
+        #NEW: Permite consumir poção do inventário com H.
+        elif evento.key == TECLA_USAR_POCAO:
+            self.usar_pocao()
 
     def atualizar_teclas(self, teclas):
         """Remove da pilha teclas que já foram soltas."""
@@ -123,14 +146,14 @@ class Jogador:
 
     def atacar(self):
         """Inicia o ataque se o jogador tiver espada e não estiver atacando."""
-        if self.tem_espada and not self.atacando:
+        if self.inventario["espada"] > 0 and not self.atacando:
             self.atacando = True
             self.timer_ataque = self.DURACAO_ATAQUE
             self.alvos_atingidos = []
 
     def atirar(self, alvo):
         """Cria um tiro na direção do cursor, se a arma estiver pronta."""
-        if not self.tem_arma or self.cooldown_tiro > 0:
+        if self.inventario["arma"] == 0 or self.cooldown_tiro > 0:
             return None
         if self.atacando or self.timer_recuo > 0:
             return None

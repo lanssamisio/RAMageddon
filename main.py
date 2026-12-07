@@ -31,18 +31,21 @@ def desenhar_texto(superficie, fonte, texto, centro_x, y, cor=(255, 255, 255)):
     superficie.blit(imagem, (x, y))
 
 
-# HUD dos coletáveis.
+#NEW: O HUD mostra o estado de cada categoria do inventário.
 def desenhar_coletaveis(superficie, fonte, salas, jogador):
-    itens = [item for sala in salas.values() for item in sala.itens]
-    # A arma do chefe é um drop, então entra no total mesmo fora de sala.itens.
-    total = len(itens) + 1
-    coletados = sum(item.coletado for item in itens) + int(jogador.tem_arma)
-    texto = fonte.render(
-        f"Coletaveis: {coletados}/{total}",
-        True, (255, 255, 255),
+    inventario = jogador.inventario
+    linhas = (
+        f"Espada: {int(inventario['espada'] > 0)}/1",
+        f"Arma: {int(inventario['arma'] > 0)}/1",
+        f"Poções: {inventario['pocao']}",
     )
-    posicao = texto.get_rect(bottomleft=(10, ALTURA - 10))
-    superficie.blit(texto, posicao)
+    altura_linha = fonte.get_linesize()
+    y = ALTURA - 10 - altura_linha * len(linhas)
+
+    for linha in linhas:
+        imagem = fonte.render(linha, True, (255, 255, 255))
+        superficie.blit(imagem, (10, y))
+        y += altura_linha
 
 
 def desenhar_vidas(superficie, coracao, coracao_perdido, vidas):
@@ -129,18 +132,25 @@ def main():
             jogador.atualizar(dt, sala)
 
             # Coleta de itens por colisão com o jogador.
+            #NEW: Registra itens permanentes no inventário.
             for item in sala.itens:
                 if not item.coletado and jogador.rect.colliderect(item.rect):
                     item.coletar()
+
                     if item.tipo == "espada":
                         # Na sala 1, pegar a espada ativa o portal.
-                        jogador.tem_espada = True
+                        jogador.adicionar_item("espada")
                         sala.portal.ativo = True
                         mensagem = "A espada abriu um portal!"
                         timer_mensagem = 4.0
 
+                    #NEW: Uma poção fixa é guardada, sem curar na coleta.
+                    elif item.tipo == "pocao":
+                        jogador.adicionar_item("pocao")
+
             # Arma ganha do chefe: segurar o botão esquerdo mira no cursor.
-            if jogador.tem_arma and pygame.mouse.get_pressed()[0]:
+            #NEW: A arma é consultada no inventário.
+            if jogador.inventario["arma"] > 0 and pygame.mouse.get_pressed()[0]:
                 tiro = jogador.atirar(pygame.mouse.get_pos())
                 if tiro:
                     sala.tiros_jogador.append(tiro)
@@ -185,13 +195,15 @@ def main():
         debug.desenhar(canvas, fonte, jogador, sala, relogio, dt, transicao)
         desenhar_coletaveis(canvas, fonte, salas, jogador)
         canvas.blit(fonte.render(sala.nome, True, (255, 255, 255)), (10, 8))
-        if jogador.tem_arma:
+        #NEW: O aviso da arma acompanha o inventário.
+        if jogador.inventario["arma"] > 0:
             arma = fonte.render("Arma: orbe (mouse)", True, (120, 220, 255))
             canvas.blit(arma, (10, 30))
         desenhar_vidas(canvas, coracao, coracao_perdido, jogador.vidas)
         desenhar_barra_boss(canvas, fonte, sala)
 
-        if sala.id == 1 and not jogador.tem_espada:
+        #NEW: A dica inicial consulta a espada no inventário.
+        if sala.id == 1 and jogador.inventario["espada"] == 0:
             desenhar_texto(canvas, fonte_grande, "Pegue a espada no pedestal", LARGURA // 2, ALTURA - 90)
         elif sala.dica and not sala.limpa and timer_mensagem <= 0:
             desenhar_texto(canvas, fonte, sala.dica, LARGURA // 2, ALTURA - 90)
