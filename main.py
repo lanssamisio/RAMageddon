@@ -37,7 +37,7 @@ def desenhar_coletaveis(superficie, fonte, salas, jogador):
     linhas = (
         f"Espada: {int(inventario['espada'] > 0)}/1",
         f"Arma: {int(inventario['arma'] > 0)}/1",
-        f"Poções: {inventario['pocao']}",
+        f"Poções: {inventario['pocao']}/3",   
     )
     altura_linha = fonte.get_linesize()
     y = ALTURA - 10 - altura_linha * len(linhas)

@@ -112,6 +112,7 @@ DADOS_SALAS = {
         "nome": "Sala 4 - Chefe 2",
         "piso": (95, 85, 60),
         "fundo": "assets/images/boss_arena2.png",
+        "inimigos": [("boss", LARGURA // 2, 150)],
         "portal": dados_portal(5),
     },
     5: {
@@ -421,9 +422,10 @@ class Sala:
             if drop.coletado or not jogador.rect.colliderect(drop.rect):
                 continue
             if drop.tipo == "pocao":
+                if jogador.inventario["pocao"] < 3:
                 #NEW: Poções comuns são guardadas para uso posterior com H.
-                drop.coletado = True
-                jogador.adicionar_item("pocao")
+                    drop.coletado = True
+                    jogador.adicionar_item("pocao")
             elif drop.tipo == "cura_tudo":
                 #NEW: A cura-tudo restaura a vida imediatamente ao ser coletada.
                 drop.coletado = True

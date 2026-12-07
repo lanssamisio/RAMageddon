@@ -57,7 +57,7 @@ JOGADOR_VIDAS = 3
 JOGADOR_INVULNERAVEL = 1.2   # s sem levar dano depois de ser atingido
 JOGADOR_RECUO = 320          # px/s do empurrão ao ser atingido
 JOGADOR_RECUO_TEMPO = 0.14   # s de empurrão (sem controle)
-ESPADA_DANO = 1.2  #NEW: Dano ajustado.
+ESPADA_DANO = 10  #NEW: Dano ajustado.
 
 # Arma de projéteis ganha ao derrotar o chefe (mouse).
 ARMA_TIRO_VELOCIDADE = 430   # px/s
@@ -111,6 +111,34 @@ BOSS_VEL_PROJETIL = {2: 220, 3: 260}             # px/s
 #   investida: corre em linha reta | atirar: leque de projéteis
 #   exausto: parado, sem dano de contato (hora de bater)
 BOSS_PADROES = {
+    1: [("perseguir", 2.0), ("aviso", 0.7), ("investida", 0.7), ("exausto", BOSS_TEMPO_EXAUSTO[1])],
+    2: [("perseguir", 1.2), ("atirar", 0.9), ("aviso", 0.55),
+        ("investida", 0.7), ("exausto", BOSS_TEMPO_EXAUSTO[2])],
+    3: [("atirar", 0.9), ("aviso", 0.45), ("investida", 0.65),
+        ("atirar", 0.9), ("aviso", 0.45), ("investida", 0.65), ("exausto", BOSS_TEMPO_EXAUSTO[3])],
+}
+
+
+# --- Boss ---
+# Meta: luta de ~3 minutos para um jogador cuidadoso. Para ajustar a duração,
+# mexa primeiro em BOSS_VIDA e nas durações de "exausto" (a janela de ataque).
+BOSS2_VIDA = 30               # divisível por 3 (3 fases de vida igual)
+BOSS2_TAMANHO = 56
+BOSS2_TEMPO_INVULNERAVEL = 0.55  # s entre golpes que o boss aceita (impede spam)
+BOSS2_TEMPO_ENTRADA = 2.0        # s de apresentação, sem dano
+BOSS2_TEMPO_TRANSICAO = 3.0      # s invulnerável ao mudar de fase
+BOSS2_TEMPO_EXAUSTO = {1: 2.0, 2: 1.6, 3: 1.2}  # s parado e vulnerável depois da investida
+BOSS2_VEL_PERSEGUIR = {1: 80, 2: 100, 3: 130}      # px/s
+BOSS2_VEL_INVESTIDA = {1: 390, 2: 440, 3: 490}    # px/s
+BOSS2_TIROS_POR_LEQUE = {2: 3, 3: 5}              # tiros por leque
+BOSS2_LEQUE_GRAUS = {2: 36, 3: 70}                # abertura do leque
+BOSS2_VEL_PROJETIL = {2: 220, 3: 260}             # px/s
+
+# Cada fase repete uma sequência de (estado, duração em segundos).
+#   perseguir: anda até o jogador | aviso: trava a direção
+#   investida: corre em linha reta | atirar: leque de projéteis
+#   exausto: parado, sem dano de contato (hora de bater)
+BOSS2_PADROES = {
     1: [("perseguir", 2.0), ("aviso", 0.7), ("investida", 0.7), ("exausto", BOSS_TEMPO_EXAUSTO[1])],
     2: [("perseguir", 1.2), ("atirar", 0.9), ("aviso", 0.55),
         ("investida", 0.7), ("exausto", BOSS_TEMPO_EXAUSTO[2])],
