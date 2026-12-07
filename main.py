@@ -97,6 +97,18 @@ def main():
     # O jogo é desenhado no canvas; a transição decide como ele vai para a tela.
     canvas = pygame.Surface((LARGURA, ALTURA))
 
+    #MENU
+
+    fundo_menu = pygame.image.load(
+        str(PASTA/"menu.png")
+    ).convert()
+    fundo_menu = pygame.transform.scale(fundo_menu, (LARGURA, ALTURA))
+
+    botao_jogar = pygame.Rect(320, 285, 160, 45)
+    botao_opcoes = pygame.Rect(300, 345, 200, 45)
+    botao_sair = pygame.Rect(330, 405, 140, 45)
+    menu_ativo = True
+
     salas = criar_salas()
     sala = salas[1]
     jogador = Jogador(12 * TILE, 15 * TILE)
@@ -107,6 +119,24 @@ def main():
     timer_mensagem = 0.0
 
     rodando = True
+
+    while rodando and menu_ativo:
+            relogio.tick(FPS)
+    
+            for evento in pygame.event.get():
+                if evento.type == pygame.QUIT:
+                    rodando = False
+                elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
+                    if botao_jogar.collidepoint(evento.pos):
+                        menu_ativo = False
+                    elif botao_opcoes.collidepoint(evento.pos):
+                        pass    
+                    elif botao_sair.collidepoint(evento.pos):
+                        rodando = False
+    
+            tela.blit(fundo_menu, (0, 0))
+            pygame.display.flip()   
+
     while rodando:
         # dt é o tempo do frame em segundos; usar dt deixa o movimento
         # e a animação consistentes mesmo se o FPS variar.
