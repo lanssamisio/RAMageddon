@@ -1,0 +1,6 @@
+boss_atirar1,0,0,128,128
+boss_atirar2,0,129,128,128
+boss_atirar3,129,0,128,128
+boss_atirar4,129,129,128,128
+boss_atirar5,0,258,128,128
+boss_atirar6,129,258,128,128

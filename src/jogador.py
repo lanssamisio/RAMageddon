@@ -288,8 +288,13 @@ class Jogador:
             indice = animacao["parado"]
 
         quadro = quadros[indice]
+
+        # Remove o fundo branco do sprite.
+        quadro.set_colorkey((255, 255, 255))
+
         if espelho != (False, False):
             quadro = pygame.transform.flip(quadro, espelho[0], espelho[1])
+
         return quadro
 
     # --- Desenho ---

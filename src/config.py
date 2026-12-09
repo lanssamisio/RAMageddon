@@ -57,7 +57,7 @@ JOGADOR_VIDAS = 3
 JOGADOR_INVULNERAVEL = 1.2   # s sem levar dano depois de ser atingido
 JOGADOR_RECUO = 320          # px/s do empurrão ao ser atingido
 JOGADOR_RECUO_TEMPO = 0.14   # s de empurrão (sem controle)
-ESPADA_DANO = 10  #NEW: Dano ajustado.
+ESPADA_DANO = 5  #NEW: Dano ajustado.
 
 # Arma de projéteis ganha ao derrotar o chefe (mouse).
 ARMA_TIRO_VELOCIDADE = 430   # px/s
@@ -94,7 +94,7 @@ DRONE_QUADROS_POR_SEGUNDO = 12
 # --- Boss ---
 # Meta: luta de ~3 minutos para um jogador cuidadoso. Para ajustar a duração,
 # mexa primeiro em BOSS_VIDA e nas durações de "exausto" (a janela de ataque).
-BOSS_VIDA = 30               # divisível por 3 (3 fases de vida igual)
+BOSS_VIDA = 90               # divisível por 3 (3 fases de vida igual)
 BOSS_TAMANHO = 56
 BOSS_TEMPO_INVULNERAVEL = 0.55  # s entre golpes que o boss aceita (impede spam)
 BOSS_TEMPO_ENTRADA = 2.0        # s de apresentação, sem dano

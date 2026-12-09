@@ -346,8 +346,11 @@ class Sala:
 
     @property
     def limpa(self):
-        """True se a sala tem inimigos e todos já morreram."""
-        return bool(self.inimigos) and all(not e.vivo for e in self.inimigos)
+        """True se todos os inimigos morreram e a animação do chefe terminou."""
+        return bool(self.inimigos) and all(
+            not e.vivo and (not e.eh_boss or e.morte_concluida)
+            for e in self.inimigos
+        )
 
     def reiniciar(self):
         """Depois de o jogador perder: inimigos de volta (o boss na fase em que estava)."""
@@ -398,17 +401,22 @@ class Sala:
                     inimigo.limpar_projeteis = False
                     self.projeteis_boss.clear()
 
-            if not inimigo.vivo and not inimigo.drop_tratado:
+            if (
+                not inimigo.vivo
+                and not inimigo.drop_tratado
+                and (not inimigo.eh_boss or inimigo.morte_concluida)
+            ):
                 inimigo.drop_tratado = True
+
                 if inimigo.eh_boss:
                     self.projeteis_boss.clear()
                     x, y = inimigo.rect.center
-                    #NEW: O chefe derrotado deixa arma e cura-tudo em posições separadas.
+
                     self.drops.append(Item("arma_projetil", x - 15, y, 18))
                     self.drops.append(Item("cura_tudo", x + 15, y, 18))
+
                     aviso = "Chefe derrotado! Pegue a arma e a poção cura-tudo."
 
-                #NEW: Inimigos comuns podem deixar poções para guardar.
                 elif random.random() < CHANCE_POCAO:
                     self.drops.append(Item("pocao", *inimigo.rect.center, 18))
 

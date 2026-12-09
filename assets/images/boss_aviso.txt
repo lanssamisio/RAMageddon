@@ -1,0 +1,4 @@
+boss_aviso1,0,0,128,128
+boss_aviso2,0,129,128,128
+boss_aviso3,129,0,128,128
+boss_aviso4,129,129,128,128

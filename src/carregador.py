@@ -35,10 +35,14 @@ def ler_coordenadas(caminho):
     return quadros
 
 
-def carregar_quadros(nome):
-    """Devolve os quadros de assets/images/<nome>.png já ampliados, ou None."""
-    if nome in _cache_quadros:
-        return _cache_quadros[nome]
+
+def carregar_quadros(nome, escalar=True):
+    """Devolve os quadros de assets/images/<nome>.png."""
+
+    chave = (nome, escalar)
+
+    if chave in _cache_quadros:
+        return _cache_quadros[chave]
 
     quadros = None
     caminho_png = PASTA / f"{nome}.png"
@@ -47,28 +51,28 @@ def carregar_quadros(nome):
     if caminho_png.exists() and caminho_txt.exists():
         try:
             folha = pygame.image.load(str(caminho_png))
-            # convert_alpha() exige que a janela já exista.
+
             if pygame.display.get_surface() is not None:
                 folha = folha.convert_alpha()
 
             quadros = []
+
             for _, x, y, largura, altura in ler_coordenadas(caminho_txt):
-                # copy() solta a referência à folha inteira.
-                quadro = folha.subsurface(pygame.Rect(x, y, largura, altura)).copy()
+                quadro = folha.subsurface(
+                    pygame.Rect(x, y, largura, altura)
+                ).copy()
 
-                # scale() mantém os pixels nítidos.
-                quadro = pygame.transform.scale(
-                    quadro, (largura * ESCALA, altura * ESCALA)
-                )
-
-                # Colorkey transforma o fundo branco da arte em transparência.
-                quadro.set_colorkey((255, 255, 255))
+                if escalar:
+                    quadro = pygame.transform.scale(
+                        quadro,
+                        (largura * ESCALA, altura * ESCALA)
+                    )
 
                 quadros.append(quadro)
+
         except (pygame.error, ValueError, IndexError) as erro:
             print(f"Aviso: problema em {nome} (.png/.txt): {erro}")
             quadros = None
 
-    # O resultado None também é guardado, para não tentar de novo depois.
-    _cache_quadros[nome] = quadros
+    _cache_quadros[chave] = quadros
     return quadros
