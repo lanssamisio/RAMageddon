@@ -119,29 +119,29 @@ BOSS_PADROES = {
 }
 
 
-# --- Boss ---
-# Meta: luta de ~3 minutos para um jogador cuidadoso. Para ajustar a duração,
-# mexa primeiro em BOSS_VIDA e nas durações de "exausto" (a janela de ataque).
-BOSS2_VIDA = 30               # divisível por 3 (3 fases de vida igual)
+# --- Boss 2---
+BOSS2_VIDA = 90
 BOSS2_TAMANHO = 56
-BOSS2_TEMPO_INVULNERAVEL = 0.55  # s entre golpes que o boss aceita (impede spam)
-BOSS2_TEMPO_ENTRADA = 2.0        # s de apresentação, sem dano
-BOSS2_TEMPO_TRANSICAO = 3.0      # s invulnerável ao mudar de fase
-BOSS2_TEMPO_EXAUSTO = {1: 2.0, 2: 1.6, 3: 1.2}  # s parado e vulnerável depois da investida
-BOSS2_VEL_PERSEGUIR = {1: 80, 2: 100, 3: 130}      # px/s
-BOSS2_VEL_INVESTIDA = {1: 390, 2: 440, 3: 490}    # px/s
-BOSS2_TIROS_POR_LEQUE = {2: 3, 3: 5}              # tiros por leque
-BOSS2_LEQUE_GRAUS = {2: 36, 3: 70}                # abertura do leque
-BOSS2_VEL_PROJETIL = {2: 220, 3: 260}             # px/s
+BOSS2_TEMPO_INVULNERAVEL = 0.55
+BOSS2_TEMPO_ENTRADA = 2.0
+BOSS2_TEMPO_TRANSICAO = 3.0
 
-# Cada fase repete uma sequência de (estado, duração em segundos).
-#   perseguir: anda até o jogador | aviso: trava a direção
-#   investida: corre em linha reta | atirar: leque de projéteis
-#   exausto: parado, sem dano de contato (hora de bater)
+BOSS2_TEMPO_SUMIR = 0.40
+BOSS2_TEMPO_OCULTO = {1: 0.60, 2: 0.45, 3: 0.35}
+BOSS2_TEMPO_SURGIR = 0.40
+BOSS2_TEMPO_PARADO = {1: 2.2, 2: 1.7, 3: 1.2}
+
+BOSS2_DIST_MIN_JOGADOR = 160
+BOSS2_DIST_MIN_ANTERIOR = 140
+BOSS2_TENTATIVAS_TELEPORTE = 30
+BOSS2_MOSTRAR_MARCA = True
+
 BOSS2_PADROES = {
-    1: [("perseguir", 2.0), ("aviso", 0.7), ("investida", 0.7), ("exausto", BOSS_TEMPO_EXAUSTO[1])],
-    2: [("perseguir", 1.2), ("atirar", 0.9), ("aviso", 0.55),
-        ("investida", 0.7), ("exausto", BOSS_TEMPO_EXAUSTO[2])],
-    3: [("atirar", 0.9), ("aviso", 0.45), ("investida", 0.65),
-        ("atirar", 0.9), ("aviso", 0.45), ("investida", 0.65), ("exausto", BOSS_TEMPO_EXAUSTO[3])],
+    fase: [
+        ("sumir", BOSS2_TEMPO_SUMIR),
+        ("oculto", BOSS2_TEMPO_OCULTO[fase]),
+        ("surgir", BOSS2_TEMPO_SURGIR),
+        ("parado", BOSS2_TEMPO_PARADO[fase]),
+    ]
+    for fase in (1, 2, 3)
 }

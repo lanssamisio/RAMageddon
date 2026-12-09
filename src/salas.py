@@ -7,6 +7,7 @@ from pathlib import Path
 import pygame
 
 from .boss import Boss
+from .boss2 import Boss2
 from .config import (
     ALTURA,
     ARMA_TIRO_DANO,
@@ -41,6 +42,7 @@ TIPOS_INIMIGO = {
     "drone": Drone,
     "inimigo": Inimigo,
     "boss": Boss,
+    "boss2": Boss2,
 }
 
 # A troca de sala acontece só pelos portais. Todos começam desligados;
@@ -112,7 +114,7 @@ DADOS_SALAS = {
         "nome": "Sala 4 - Chefe 2",
         "piso": (95, 85, 60),
         "fundo": "assets/images/boss_arena2.png",
-        "inimigos": [("boss", LARGURA // 2, 150)],
+        "inimigos": [("boss2", LARGURA // 2, 150)],
         "portal": dados_portal(5),
     },
     5: {

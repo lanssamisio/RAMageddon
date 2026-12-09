@@ -6,7 +6,6 @@ from src.audio import tocar_musica
 from src.carregador import PASTA
 from src.config import (
     ALTURA,
-    BOSS_VIDA,
     DT_MAXIMO,
     FPS,
     JOGADOR_VIDAS,
@@ -67,7 +66,7 @@ def desenhar_barra_boss(superficie, fonte, sala):
     desenhar_texto(superficie, fonte, f"CHEFE  -  fase {boss.fase}/3", LARGURA // 2, y - 24)
 
     pygame.draw.rect(superficie, (30, 0, 0), (x, y, largura, altura))
-    largura_vida = round(largura * max(0, boss.vida) / BOSS_VIDA)
+    largura_vida = round(largura * max(0, boss.vida) / boss.VIDA)
     pygame.draw.rect(superficie, (210, 50, 60), (x, y, largura_vida, altura))
     pygame.draw.rect(superficie, (255, 255, 255), (x, y, largura, altura), 2)
     for terco in (1, 2):
