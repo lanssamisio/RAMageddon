@@ -1,8 +1,8 @@
+
 """Projéteis do chefe e da arma de tiro do jogador."""
 
-from pathlib import Path
-
 import math
+from pathlib import Path
 
 import pygame
 
@@ -26,8 +26,15 @@ class Projetil:
         self.posicao += self.velocidade * dt
         self.rect.center = (round(self.posicao.x), round(self.posicao.y))
 
-        fora_da_tela = not (0 <= self.rect.centerx < LARGURA and 0 <= self.rect.centery < ALTURA)
-        if fora_da_tela or any(self.rect.colliderect(t) for t in sala.tiles_solidos_perto(self.rect)):
+        fora_da_tela = not (
+            0 <= self.rect.centerx < LARGURA
+            and 0 <= self.rect.centery < ALTURA
+        )
+
+        if fora_da_tela or any(
+            self.rect.colliderect(t)
+            for t in sala.tiles_solidos_perto(self.rect)
+        ):
             self.vivo = False
 
     def desenhar(self, superficie):
@@ -35,7 +42,7 @@ class Projetil:
 
 
 class TiroJogador(Projetil):
-    "tiro da arma"
+    """Tiro da arma do jogador."""
 
     TAMANHO = ARMA_TIRO_TAMANHO
     COR = (70, 210, 255)
@@ -46,7 +53,6 @@ class TiroJogador(Projetil):
 
         if TiroJogador.imagem is None:
             raiz = Path(__file__).resolve().parent.parent
-
             caminho = raiz / "assets" / "images" / "tiro_arma.png"
 
             imagem_original = pygame.image.load(
@@ -67,18 +73,39 @@ class TiroJogador(Projetil):
 
 
 class ProjetilRoxo(Projetil):
-    """Energia roxa disparada pelo Boss 2."""
+    """Hadouken disparado pelo Boss 2."""
 
     TAMANHO = 14
-    COR = (185, 95, 255)
+    IMAGEM_TAMANHO = 32
+    imagem = None
+
+    @classmethod
+    def obter_imagem(cls):
+        if cls.imagem is None:
+            raiz = Path(__file__).resolve().parent.parent
+            caminho = raiz / "assets" / "images" / "hadouken.png"
+
+            imagem_original = pygame.image.load(
+                str(caminho)
+            ).convert_alpha()
+
+            cls.imagem = pygame.transform.scale(
+                imagem_original,
+                (cls.IMAGEM_TAMANHO, cls.IMAGEM_TAMANHO)
+            )
+
+        return cls.imagem
+
+    def desenhar(self, superficie):
+        imagem = self.obter_imagem()
+        posicao = imagem.get_rect(center=self.rect.center)
+        superficie.blit(imagem, posicao)
 
 
-#NEW: Projétil que acompanha o chefe e só existe durante o ataque orbital.
 class ProjetilOrbital(Projetil):
-    """Projétil que gira ao redor do Boss 2 enquanto ele executa esse ataque."""
+    """Hadouken que gira ao redor do Boss 2 durante o ataque orbital."""
 
     TAMANHO = 12
-    COR = (255, 105, 220)
 
     def __init__(self, boss, angulo, raio, velocidade):
         self.boss = boss
@@ -88,26 +115,34 @@ class ProjetilOrbital(Projetil):
         self.posicao = pygame.Vector2(boss.rect.center)
         self.rect = pygame.Rect(0, 0, self.TAMANHO, self.TAMANHO)
         self.vivo = True
+
         self._atualizar_posicao()
 
     def _atualizar_posicao(self):
         centro_x, centro_y = self.boss.rect.center
+
         self.posicao.update(
             centro_x + math.cos(self.angulo) * self.raio,
             centro_y + math.sin(self.angulo) * self.raio,
         )
-        self.rect.center = (round(self.posicao.x), round(self.posicao.y))
+
+        self.rect.center = (
+            round(self.posicao.x),
+            round(self.posicao.y)
+        )
 
     def atualizar(self, dt, sala):
         if not self.boss.vivo or self.boss.estado != "orbitar":
             self.vivo = False
             return
 
-        self.angulo = (self.angulo + self.velocidade_angular * dt) % math.tau
+        self.angulo = (
+            self.angulo + self.velocidade_angular * dt
+        ) % math.tau
+
         self._atualizar_posicao()
 
     def desenhar(self, superficie):
-        pygame.draw.circle(superficie, self.COR, self.rect.center, self.TAMANHO // 2)
-        pygame.draw.circle(
-            superficie, (255, 225, 250), self.rect.center, self.TAMANHO // 2, 2
-        )
+        imagem = ProjetilRoxo.obter_imagem()
+        posicao = imagem.get_rect(center=self.rect.center)
+        superficie.blit(imagem, posicao)
