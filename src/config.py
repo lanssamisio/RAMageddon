@@ -67,7 +67,7 @@ JOGADOR_VIDAS = 3
 JOGADOR_INVULNERAVEL = 1.2   # s sem levar dano depois de ser atingido
 JOGADOR_RECUO = 320          # px/s do empurrão ao ser atingido
 JOGADOR_RECUO_TEMPO = 0.14   # s de empurrão (sem controle)
-ESPADA_DANO = 5  ##H: Dano ajustado.
+ESPADA_DANO = 5
 
 # Arma de projéteis ganha ao derrotar o chefe (mouse).
 ARMA_TIRO_VELOCIDADE = 430   # px/s
@@ -156,7 +156,7 @@ BOSS2_TEMPO_CORPO = 0.80
 BOSS2_TEMPO_ORBITAR = {1: 1.6, 2: 1.8, 3: 2.0}
 BOSS2_VEL_CORPO = 420
 BOSS2_VEL_PROJETIL = {1: 210, 2: 240, 3: 270}
-BOSS2_ORBITAIS = {1: 4, 2: 5, 3: 6}
+BOSS2_ORBITAIS = {1: 6, 2: 6, 3: 6}
 BOSS2_RAIO_ORBITAL = 68
 BOSS2_VEL_ORBITAL = {1: 1.5, 2: 1.8, 3: 2.1}
 BOSS2_DIST_ALVO = 90

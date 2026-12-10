@@ -88,7 +88,7 @@ class Boss2FeaturesTests(unittest.TestCase):
         jogador = JogadorFalso(456, 288, recebe_dano=True)
         boss._ao_entrar(sala, jogador)
 
-        self.assertEqual(4, len(sala.projeteis_boss))
+        self.assertEqual(6, len(sala.projeteis_boss))
         primeiro = sala.projeteis_boss[0]
         angulo_inicial = primeiro.angulo
         sala.atualizar(0.01, jogador)

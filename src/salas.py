@@ -461,6 +461,7 @@ class Sala:
     def _posicao_invocacao(self, classe, chefe, jogador, criados):
         area = self.area_jogavel
         metade = classe.TAMANHO // 2
+        #NEW: Evita sobrepor inimigos existentes, invocados nesta onda ou o jogador.
         ocupados = [inimigo.rect for inimigo in self.inimigos if inimigo.vivo]
         ocupados.extend(inimigo.rect for inimigo in criados)
         area_jogador = jogador.rect.inflate(16, 16)
@@ -468,6 +469,7 @@ class Sala:
         def testar_posicao(x, y):
             rect = pygame.Rect(0, 0, classe.TAMANHO, classe.TAMANHO)
             rect.center = (round(x), round(y))
+            #NEW: Mantém o ponto de surgimento dentro da arena e fora das paredes.
             rect.clamp_ip(area)
             if rect.colliderect(area_jogador):
                 return None
@@ -477,6 +479,7 @@ class Sala:
                 return None
             return rect.center
 
+        #NEW: Procura primeiro em círculos ao redor do chefe para manter a onda próxima.
         for raio in range(64, max(LARGURA, ALTURA), TILE):
             for indice in range(16):
                 angulo = 2 * math.pi * indice / 16
@@ -487,6 +490,7 @@ class Sala:
                 if centro is not None:
                     return centro
 
+        #NEW: Se a região próxima estiver cheia, procura qualquer espaço livre na arena.
         for y in range(area.top + metade, area.bottom - metade, TILE):
             for x in range(area.left + metade, area.right - metade, TILE):
                 centro = testar_posicao(x, y)
@@ -499,10 +503,12 @@ class Sala:
     def _invocar_inimigos(self, tipos, chefe, jogador):
         criados = []
         for tipo in tipos:
+            #NEW: Usa o registro de tipos da sala para instanciar aranhas e drones.
             classe = TIPOS_INIMIGO[tipo]
             posicao = self._posicao_invocacao(classe, chefe, jogador, criados)
             inimigo = classe(*posicao)
             criados.append(inimigo)
+        #NEW: Inclui a onda inteira somente depois de encontrar posições válidas.
         self.inimigos.extend(criados)
 
     @property
@@ -528,6 +534,7 @@ class Sala:
     def atualizar(self, dt, jogador):
         """Inimigos, tiros, drops e o portal. Devolve um aviso (texto) ou None."""
         aviso = None
+        #NEW: Adia as invocações até o loop de inimigos atual terminar.
         invocacoes_pendentes = []
 
         if self.jaula:
@@ -589,7 +596,7 @@ class Sala:
                     inimigo.limpar_projeteis = False
                     self.projeteis_boss.clear()
                 if isinstance(inimigo, Boss2) and inimigo.invocacoes_pendentes:
-                    #NEW: Retira a fila do chefe para processá-la após a iteração.
+                    #NEW: Copia e limpa a fila do chefe para não repetir a mesma invocação.
                     invocacoes_pendentes.append(
                         (inimigo, inimigo.invocacoes_pendentes.copy())
                     )
@@ -631,7 +638,7 @@ class Sala:
                         Item("pocao", *inimigo.rect.center, COLETAVEL_TAMANHO)
                     )
 
-        #NEW: Adiciona os invocados fora do loop que atualiza os inimigos existentes.
+        #NEW: Só altera self.inimigos após o loop; os recém-criados começam a agir no próximo frame.
         for chefe, tipos in invocacoes_pendentes:
             self._invocar_inimigos(tipos, chefe, jogador)
 
