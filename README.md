@@ -2,7 +2,7 @@
 
 Jogo 2D de ação e exploração inspirado em Zelda, desenvolvido em Python com Pygame-ce.
 
-Projeto desenvolvido para a disciplina **Introdução à Programação** do Centro de Informática (CIn), Universidade Federal de Pernambuco (UFPE).
+Projeto desenvolvido para a disciplina **Introdução à Programação** do Centro de Informática, Universidade Federal de Pernambuco.
 
 ## Sobre o jogo
 
@@ -139,8 +139,8 @@ RAMargedom/
 - **`src/salas.py`**: define as cinco salas, paredes internas, itens, drops, portais e a interação com a jaula da princesa.
 - **`src/inimigos.py`**: contém a classe base dos inimigos, animações e o comportamento de aranhas e drones.
 - **`src/boss.py`**: implementa o Boss 1, seus estados, fases e fade de morte.
-- **`src/boss2.py`**: implementa o Boss 2, com teletransporte, projéteis roxos e ataque corpo a corpo.
-- **`src/projeteis.py`**: define os tiros do jogador e os projéteis do Boss 2.
+- **`src/boss2.py`**: implementa o Boss 2, com teletransporte, projéteis roxos, ataque orbital e invocações de aranhas e drones por fase.
+- **`src/projeteis.py`**: define os tiros do jogador, os projéteis do Boss 2 e os projéteis orbitais.
 - **`src/fisica.py`**: centraliza o movimento com colisão separada nos eixos X e Y.
 - **`src/transicao.py`**: aplica o efeito de pixelização durante a troca de salas.
 - **`src/debug.py`**: fornece visualizações do estado interno e das colisões.

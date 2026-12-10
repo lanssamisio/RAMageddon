@@ -33,7 +33,7 @@ def desenhar_texto(superficie, fonte, texto, centro_x, y, cor=(255, 255, 255)):
     superficie.blit(imagem, (x, y))
 
 
-#NEW: O HUD mostra o estado de cada categoria do inventário.
+##H: O HUD mostra o estado de cada categoria do inventário.
 def desenhar_coletaveis(superficie, fonte, jogador):
     inventario = jogador.inventario
     linhas = (
@@ -148,8 +148,14 @@ def main():
     fundo_menu = pygame.transform.scale(fundo_menu, (LARGURA, ALTURA))
 
     botao_jogar = pygame.Rect(320, 285, 160, 45)
-    botao_opcoes = pygame.Rect(300, 345, 200, 45)
-    botao_sair = pygame.Rect(330, 405, 140, 45)
+    botao_sair = pygame.Rect(330, 340, 140, 45)
+
+    # Superficies semitransparentes usadas para destacar os botoes no hover.
+    brilho_jogar = pygame.Surface(botao_jogar.size, pygame.SRCALPHA)
+    brilho_jogar.fill((255, 255, 255, 50))
+    brilho_sair = pygame.Surface(botao_sair.size, pygame.SRCALPHA)
+    brilho_sair.fill((255, 255, 255, 50))
+
     menu_ativo = True
 
     salas = criar_salas()
@@ -165,6 +171,7 @@ def main():
 
     while rodando and menu_ativo:
             relogio.tick(FPS)
+            pos_mouse = pygame.mouse.get_pos()
     
             for evento in pygame.event.get():
                 if evento.type == pygame.QUIT:
@@ -172,12 +179,17 @@ def main():
                 elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
                     if botao_jogar.collidepoint(evento.pos):
                         menu_ativo = False
-                    elif botao_opcoes.collidepoint(evento.pos):
-                        pass    
                     elif botao_sair.collidepoint(evento.pos):
                         rodando = False
     
             tela.blit(fundo_menu, (0, 0))
+
+            # Desenha o brilho sobre o fundo quando o mouse esta sobre cada botao.
+            if botao_jogar.collidepoint(pos_mouse):
+                tela.blit(brilho_jogar, botao_jogar.topleft)
+            if botao_sair.collidepoint(pos_mouse):
+                tela.blit(brilho_sair, botao_sair.topleft)
+
             desenhar_acoes_menu(tela, fonte)
             pygame.display.flip()
 
@@ -212,7 +224,7 @@ def main():
             jogador.atualizar(dt, sala)
 
             # Coleta de itens por colisão com o jogador.
-            #NEW: Registra itens permanentes no inventário.
+            ##H: Registra itens permanentes no inventário.
             for item in sala.itens:
                 if not item.coletado and jogador.rect.colliderect(item.rect):
                     item.coletar()
@@ -224,7 +236,7 @@ def main():
                         mensagem = "A espada abriu um portal!"
                         timer_mensagem = 4.0
 
-                    #NEW: Uma poção fixa é guardada, sem curar na coleta.
+                    ##H: Uma poção fixa é guardada, sem curar na coleta.
                     elif item.tipo == "pocao":
                         jogador.adicionar_item("pocao")
 
@@ -234,7 +246,7 @@ def main():
                         timer_mensagem = 4.0
 
             # Arma ganha do chefe: segurar o botão esquerdo mira no cursor.
-            #NEW: A arma é consultada no inventário.
+            ##H: A arma é consultada no inventário.
             if jogador.inventario["arma"] > 0 and pygame.mouse.get_pressed()[0]:
                 tiro = jogador.atirar(pygame.mouse.get_pos())
                 if tiro:
@@ -280,14 +292,14 @@ def main():
         debug.desenhar(canvas, fonte, jogador, sala, relogio, dt, transicao)
         desenhar_coletaveis(canvas, fonte, jogador)
         canvas.blit(fonte.render(sala.nome, True, (255, 255, 255)), (10, 8))
-        #NEW: O aviso da arma acompanha o inventário.
+        ##H: O aviso da arma acompanha o inventário.
         if jogador.inventario["arma"] > 0:
             arma = fonte.render("Arma: orbe (mouse)", True, (120, 220, 255))
             canvas.blit(arma, (10, 30))
         desenhar_vidas(canvas, coracao, coracao_perdido, jogador.vidas)
         desenhar_barra_boss(canvas, fonte, sala)
 
-        #NEW: A dica inicial consulta a espada no inventário.
+        ##H: A dica inicial consulta a espada no inventário.
         if sala.id == 1 and jogador.inventario["espada"] == 0:
             desenhar_texto(canvas, fonte_grande, "Pegue a espada no pedestal", LARGURA // 2, ALTURA - 90)
         elif sala.dica and not sala.limpa and timer_mensagem <= 0:

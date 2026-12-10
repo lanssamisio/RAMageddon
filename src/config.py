@@ -67,7 +67,7 @@ JOGADOR_VIDAS = 3
 JOGADOR_INVULNERAVEL = 1.2   # s sem levar dano depois de ser atingido
 JOGADOR_RECUO = 320          # px/s do empurrão ao ser atingido
 JOGADOR_RECUO_TEMPO = 0.14   # s de empurrão (sem controle)
-ESPADA_DANO = 5  #NEW: Dano ajustado.
+ESPADA_DANO = 5  ##H: Dano ajustado.
 
 # Arma de projéteis ganha ao derrotar o chefe (mouse).
 ARMA_TIRO_VELOCIDADE = 430   # px/s
@@ -76,15 +76,15 @@ ARMA_TIRO_TAMANHO = 24
 ARMA_TIRO_COOLDOWN = 0.25    # s entre tiros
 
 # --- Inimigos comuns ---
-CHANCE_POCAO = 0.9  #NEW: Chance de um inimigo comum derrubar uma poção.
+CHANCE_POCAO = 0.5  ##H: Chance de um inimigo comum derrubar uma poção.
 
-#NEW: Configuração da spritesheet da poção comum.
+##H: Configuração da spritesheet da poção comum.
 POCAO_COLUNAS = 4
 POCAO_LINHAS = 3
 POCAO_ESCALA = (48, 43)
 POCAO_QUADROS_POR_SEGUNDO = 8
 
-#NEW: Configuração da spritesheet da poção cura-tudo.
+##H: Configuração da spritesheet da poção cura-tudo.
 CURATUDO_COLUNAS = 4
 CURATUDO_LINHAS = 3
 CURATUDO_ESCALA = (48, 43)
@@ -152,11 +152,19 @@ BOSS2_TEMPO_SURGIR = 0.40
 BOSS2_TEMPO_PARADO = {1: 2.2, 2: 1.7, 3: 1.2}
 BOSS2_TEMPO_ATIRAR = 0.90
 BOSS2_TEMPO_CORPO = 0.80
+#NEW: Parâmetros do ataque orbital e limites de vida que disparam as invocações.
+BOSS2_TEMPO_ORBITAR = {1: 1.6, 2: 1.8, 3: 2.0}
 BOSS2_VEL_CORPO = 420
 BOSS2_VEL_PROJETIL = {1: 210, 2: 240, 3: 270}
+BOSS2_ORBITAIS = {1: 4, 2: 5, 3: 6}
+BOSS2_RAIO_ORBITAL = 68
+BOSS2_VEL_ORBITAL = {1: 1.5, 2: 1.8, 3: 2.1}
 BOSS2_DIST_ALVO = 90
 BOSS2_TEMPO_FADE_MORTE = 1.2
+BOSS2_VIDA_INVOCAR_ARANHAS = BOSS2_VIDA * 5 // 6
+BOSS2_VIDA_INVOCAR_DRONES = BOSS2_VIDA // 2
 
+#NEW: Cada ciclo de fase inclui o ataque orbital.
 BOSS2_PADROES = {
     1: [
         ("sumir", BOSS2_TEMPO_SUMIR),
@@ -164,6 +172,7 @@ BOSS2_PADROES = {
         ("surgir", BOSS2_TEMPO_SURGIR),
         ("parado", BOSS2_TEMPO_PARADO[1]),
         ("atirar", BOSS2_TEMPO_ATIRAR),
+        ("orbitar", BOSS2_TEMPO_ORBITAR[1]),
         ("parado", BOSS2_TEMPO_PARADO[1] * 0.5),
     ],
     2: [
@@ -172,6 +181,7 @@ BOSS2_PADROES = {
         ("surgir", BOSS2_TEMPO_SURGIR),
         ("parado", BOSS2_TEMPO_PARADO[2]),
         ("atirar", BOSS2_TEMPO_ATIRAR),
+        ("orbitar", BOSS2_TEMPO_ORBITAR[2]),
         ("parado", BOSS2_TEMPO_PARADO[2] * 0.5),
         ("corpo_a_corpo", BOSS2_TEMPO_CORPO),
         ("parado", BOSS2_TEMPO_PARADO[2] * 0.5),
@@ -182,6 +192,7 @@ BOSS2_PADROES = {
         ("surgir", BOSS2_TEMPO_SURGIR),
         ("parado", BOSS2_TEMPO_PARADO[3]),
         ("atirar", BOSS2_TEMPO_ATIRAR),
+        ("orbitar", BOSS2_TEMPO_ORBITAR[3]),
         ("parado", BOSS2_TEMPO_PARADO[3] * 0.5),
         ("corpo_a_corpo", BOSS2_TEMPO_CORPO),
         ("parado", BOSS2_TEMPO_PARADO[3] * 0.5),
