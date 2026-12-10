@@ -254,6 +254,26 @@ def main():
         "cenafinal3.png",
         "cenafinal4.png",
     )
+    nomes_cenas_iniciais = (
+        "cenainicial1.png",
+        "cenainicial2.png",
+        "cenainicial3.png",
+        "cenainicial4.png",
+        "cenainicial5.png",
+    )
+
+    imagens_cena_inicial = []
+
+    for nome in nomes_cenas_iniciais:
+        imagem = pygame.image.load(
+            str(PASTA / nome)
+        ).convert()
+
+        imagem = pygame.transform.scale(
+            imagem, (LARGURA, ALTURA)
+        )
+
+        imagens_cena_inicial.append(imagem)
 
     imagens_cena_final = []
 
@@ -322,6 +342,33 @@ def main():
 
             desenhar_acoes_menu(tela, fonte)
             pygame.display.flip()
+
+        # --- Cena inicial ---
+    tempo_cena_inicial = 0.0
+
+    while rodando and tempo_cena_inicial < 15.0:
+        dt = min(relogio.tick(FPS) / 1000, DT_MAXIMO)
+        tempo_cena_inicial += dt
+
+        for evento in pygame.event.get():
+            if evento.type == pygame.QUIT:
+                rodando = False
+
+            elif evento.type == pygame.KEYDOWN:
+                if evento.key == pygame.K_F11:
+                    tela = alternar_tela_cheia()
+
+        if not rodando:
+            break
+
+        indice_cena = min(int(tempo_cena_inicial // 3), 4)
+
+        tela.blit(
+            imagens_cena_inicial[indice_cena],
+            (0, 0)
+        )
+
+        pygame.display.flip()
 
     if rodando:
         tocar_musica(MUSICA_PADRAO)
