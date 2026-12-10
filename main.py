@@ -247,6 +247,21 @@ def main():
     # O jogo é desenhado no canvas; a transição decide como ele vai para a tela.
     canvas = pygame.Surface((LARGURA, ALTURA))
 
+    # Cenas da animação final.
+    nomes_cenas = (
+        "cenafinal1.png",
+        "cenafinal2.png",
+        "cenafinal3.png",
+        "cenafinal4.png",
+    )
+
+    imagens_cena_final = []
+
+    for nome in nomes_cenas:
+        imagem = pygame.image.load(str(PASTA / nome)).convert()
+        imagem = pygame.transform.scale(imagem, (LARGURA, ALTURA))
+        imagens_cena_final.append(imagem)
+
     #MENU
 
     fundo_menu = pygame.image.load(
@@ -275,6 +290,10 @@ def main():
     timer_mensagem = 0.0
     timer_nome_sala = 2.0
     timer_dica = 3.0 if sala.dica else 0.0
+    # Controle da animação final.
+    cena_final = False
+    tempo_cena_final = 0.0
+    indice_cena_final = 0
 
     rodando = True
 
@@ -320,10 +339,75 @@ def main():
                 rodando = False
             elif evento.type == pygame.KEYDOWN and evento.key == pygame.K_F11:
                 tela = alternar_tela_cheia()
-            elif evento.type == pygame.KEYDOWN and not debug.tratar_tecla(evento.key, sala, jogador):
+            elif (
+                not cena_final
+                and evento.type == pygame.KEYDOWN
+                and not debug.tratar_tecla(evento.key, sala, jogador)
+            ):
                 if evento.key == TECLA_ENTRAR_PORTAL:
                     entrar_portal = True
                 jogador.tratar_evento(evento)
+
+        # --- CENA FINAL ---
+        if cena_final:
+            tempo_cena_final += dt
+            indice_cena_final = int(tempo_cena_final // 5)
+
+            # As quatro imagens terminaram: retornar ao menu.
+            if indice_cena_final >= 4:
+                cena_final = False
+                menu_ativo = True
+
+                while rodando and menu_ativo:
+                    relogio.tick(FPS)
+                    pos_mouse = pygame.mouse.get_pos()
+
+                    for evento in pygame.event.get():
+                        if evento.type == pygame.QUIT:
+                            rodando = False
+
+                        elif evento.type == pygame.KEYDOWN and evento.key == pygame.K_F11:
+                            tela = alternar_tela_cheia()
+
+                        elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
+                            if botao_jogar.collidepoint(evento.pos):
+                                menu_ativo = False
+                            elif botao_sair.collidepoint(evento.pos):
+                                rodando = False
+
+                    tela.blit(fundo_menu, (0, 0))
+
+                    if botao_jogar.collidepoint(pos_mouse):
+                        tela.blit(brilho_jogar, botao_jogar.topleft)
+
+                    if botao_sair.collidepoint(pos_mouse):
+                        tela.blit(brilho_sair, botao_sair.topleft)
+
+                    desenhar_acoes_menu(tela, fonte)
+                    pygame.display.flip()
+
+                if not rodando:
+                    break
+
+                # Prepara uma nova partida.
+                salas = criar_salas()
+                sala = salas[1]
+                jogador = Jogador(12 * TILE, 15 * TILE)
+                transicao = Transicao()
+                debug = Debug()
+
+                mensagem = ""
+                timer_mensagem = 0.0
+                timer_nome_sala = 2.0
+                timer_dica = 3.0 if sala.dica else 0.0
+
+                tocar_musica(MUSICA_PADRAO)
+                continue
+
+            # Exibe a imagem correspondente durante cinco segundos.
+            tela.blit(imagens_cena_final[indice_cena_final], (0, 0))
+            pygame.display.flip()
+            continue
 
         # Limpa teclas de movimento que já foram soltas.
         jogador.atualizar_teclas(pygame.key.get_pressed())
@@ -378,10 +462,20 @@ def main():
                 mensagem = "Voce caiu! Tente de novo."
                 timer_mensagem = 3.0
 
-            # Única forma de trocar de sala: pressionar E dentro do portal ativo.
+            # Entrada nos portais.
             if entrar_portal and portal_ao_alcance(sala, jogador):
                 sala.tiros_jogador.clear()
-                transicao.iniciar(sala.portal.destino)
+
+                if sala.id == 5:
+                    # O portal final inicia a sequência de encerramento.
+                    cena_final = True
+                    tempo_cena_final = 0.0
+                    indice_cena_final = 0
+                    pygame.mixer.music.stop()
+
+                else:
+                    # Os demais portais continuam funcionando normalmente.
+                    transicao.iniciar(sala.portal.destino)
         else:
             # Durante a transição o gameplay pausa e só o efeito é atualizado.
             if transicao.atualizar(dt):
