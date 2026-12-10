@@ -198,7 +198,7 @@ class Item:
                 for quadro in fatiar_spritesheet(folha, CHAVE_COLUNAS, CHAVE_LINHAS)
             ]
 
-        #NEW: Carrega a spritesheet própria da poção que restaura toda a vida.
+        ##H: Carrega a spritesheet própria da poção que restaura toda a vida.
         if tipo == "cura_tudo":
             raiz = Path(raiz_projeto) if raiz_projeto else Path(__file__).resolve().parent.parent
             caminho = raiz / "assets" / "images" / "pocao_curatudo.png"
@@ -231,7 +231,7 @@ class Item:
             quadro = self.frames_espada[indice]
             posicao = quadro.get_rect(midbottom=(centro_x, centro_y + 22))
             superficie.blit(quadro, posicao)
-        #NEW: Desenha a poção comum usando sua spritesheet animada.
+        ##H: Desenha a poção comum usando sua spritesheet animada.
         elif self.tipo == "pocao":
             indice = (
                 pygame.time.get_ticks()
@@ -250,7 +250,7 @@ class Item:
             balanco = round(2 * math.cos(math.radians(pygame.time.get_ticks() / 4)))
             pygame.draw.rect(superficie, (255, 150, 30), self.rect.move(0, balanco))
 
-        #NEW: A poção cura-tudo usa animação e arte próprias.
+        ##H: A poção cura-tudo usa animação e arte próprias.
         elif self.tipo == "cura_tudo":
             indice = (
                 pygame.time.get_ticks() * CURATUDO_QUADROS_POR_SEGUNDO // 1000
@@ -457,6 +457,54 @@ class Sala:
             inimigos.append(TIPOS_INIMIGO[tipo](x, y, **extra))
         return inimigos
 
+    #NEW: Encontra posições livres para criar os inimigos invocados pelo Boss 2.
+    def _posicao_invocacao(self, classe, chefe, jogador, criados):
+        area = self.area_jogavel
+        metade = classe.TAMANHO // 2
+        ocupados = [inimigo.rect for inimigo in self.inimigos if inimigo.vivo]
+        ocupados.extend(inimigo.rect for inimigo in criados)
+        area_jogador = jogador.rect.inflate(16, 16)
+
+        def testar_posicao(x, y):
+            rect = pygame.Rect(0, 0, classe.TAMANHO, classe.TAMANHO)
+            rect.center = (round(x), round(y))
+            rect.clamp_ip(area)
+            if rect.colliderect(area_jogador):
+                return None
+            if any(rect.colliderect(outro) for outro in ocupados):
+                return None
+            if any(rect.colliderect(tile) for tile in self.tiles_solidos_perto(rect)):
+                return None
+            return rect.center
+
+        for raio in range(64, max(LARGURA, ALTURA), TILE):
+            for indice in range(16):
+                angulo = 2 * math.pi * indice / 16
+                centro = testar_posicao(
+                    chefe.rect.centerx + math.cos(angulo) * raio,
+                    chefe.rect.centery + math.sin(angulo) * raio,
+                )
+                if centro is not None:
+                    return centro
+
+        for y in range(area.top + metade, area.bottom - metade, TILE):
+            for x in range(area.left + metade, area.right - metade, TILE):
+                centro = testar_posicao(x, y)
+                if centro is not None:
+                    return centro
+
+        raise RuntimeError(f"Não há espaço livre para invocar {classe.__name__}.")
+
+    #NEW: Cria e adiciona inimigos da fila do Boss 2 sem sobrepor outros.
+    def _invocar_inimigos(self, tipos, chefe, jogador):
+        criados = []
+        for tipo in tipos:
+            classe = TIPOS_INIMIGO[tipo]
+            posicao = self._posicao_invocacao(classe, chefe, jogador, criados)
+            inimigo = classe(*posicao)
+            criados.append(inimigo)
+        self.inimigos.extend(criados)
+
     @property
     def boss(self):
         return next((e for e in self.inimigos if e.eh_boss), None)
@@ -480,6 +528,7 @@ class Sala:
     def atualizar(self, dt, jogador):
         """Inimigos, tiros, drops e o portal. Devolve um aviso (texto) ou None."""
         aviso = None
+        invocacoes_pendentes = []
 
         if self.jaula:
             self.jaula.atualizar(dt)
@@ -532,13 +581,19 @@ class Sala:
                     aviso, inimigo.anuncio = inimigo.anuncio, None
                 if inimigo.coracao_pendente:
                     inimigo.coracao_pendente = False
-                    #NEW: A mudança de fase deixa uma poção comum para o inventário.
+                    ##H: A mudança de fase deixa uma poção comum para o inventário.
                     self.drops.append(
                         Item("pocao", LARGURA // 2, ALTURA - 5 * TILE, COLETAVEL_TAMANHO)
                     )
                 if inimigo.limpar_projeteis:
                     inimigo.limpar_projeteis = False
                     self.projeteis_boss.clear()
+                if isinstance(inimigo, Boss2) and inimigo.invocacoes_pendentes:
+                    #NEW: Retira a fila do chefe para processá-la após a iteração.
+                    invocacoes_pendentes.append(
+                        (inimigo, inimigo.invocacoes_pendentes.copy())
+                    )
+                    inimigo.invocacoes_pendentes.clear()
 
             if (
                 not inimigo.vivo
@@ -576,6 +631,10 @@ class Sala:
                         Item("pocao", *inimigo.rect.center, COLETAVEL_TAMANHO)
                     )
 
+        #NEW: Adiciona os invocados fora do loop que atualiza os inimigos existentes.
+        for chefe, tipos in invocacoes_pendentes:
+            self._invocar_inimigos(tipos, chefe, jogador)
+
         for tiro in self.projeteis_boss:
             tiro.atualizar(dt, self)
             if tiro.vivo and tiro.rect.colliderect(jogador.rect) and jogador.levar_dano(tiro.rect.center):
@@ -587,16 +646,16 @@ class Sala:
                 continue
             if drop.tipo == "pocao":
                 if jogador.inventario["pocao"] < 3:
-                #NEW: Poções comuns são guardadas para uso posterior com H.
+                ##H: Poções comuns são guardadas para uso posterior com H.
                     drop.coletado = True
                     jogador.adicionar_item("pocao")
             elif drop.tipo == "cura_tudo":
-                #NEW: A cura-tudo restaura a vida imediatamente ao ser coletada.
+                ##H: A cura-tudo restaura a vida imediatamente ao ser coletada.
                 drop.coletado = True
                 jogador.curar(JOGADOR_VIDAS)
             elif drop.tipo == "arma_projetil":
                 drop.coletado = True
-                #NEW: A arma do chefe também passa pelo método comum do inventário.
+                ##H: A arma do chefe também passa pelo método comum do inventário.
                 jogador.adicionar_item("arma")
                 aviso = "Arma do chefe adquirida!"
             elif drop.tipo == "chave":

@@ -52,7 +52,7 @@ TECLAS_DIRECAO = {
     pygame.K_RIGHT: (1, 0), pygame.K_d: (1, 0),
 }
 TECLAS_ATAQUE = (pygame.K_SPACE, pygame.K_j)
-#NEW: H usa uma poção guardada no inventário.
+##H: H usa uma poção guardada no inventário.
 TECLA_USAR_POCAO = pygame.K_h
 
 _cache_golpe = None
@@ -84,7 +84,7 @@ class Jogador:
         self.posicao = pygame.Vector2(x, y)
         self.rect.topleft = (round(x), round(y))
 
-        #NEW: Itens coletáveis e poções ficam registrados no inventário.
+        ##H: Itens coletáveis e poções ficam registrados no inventário.
         self.inventario = {
             "espada": 0,
             "chave": 0,
@@ -113,11 +113,11 @@ class Jogador:
         self.andando = False
         self.tempo_anim = 0.0
 
-    #NEW: Adiciona itens e quantidades ao inventário.
+    ##H: Adiciona itens e quantidades ao inventário.
     def adicionar_item(self, tipo, quantidade=1):
         self.inventario[tipo] += quantidade
 
-    #NEW: Só consome uma poção quando há vida para recuperar.
+    ##H: Só consome uma poção quando há vida para recuperar.
     def usar_pocao(self):
         if self.inventario["pocao"] == 0 or self.vidas >= JOGADOR_VIDAS:
             return False
@@ -137,7 +137,7 @@ class Jogador:
             self.pilha_teclas.append(evento.key)
         elif evento.key in TECLAS_ATAQUE:
             self.atacar()
-        #NEW: Permite consumir poção do inventário com H.
+        ##H: Permite consumir poção do inventário com H.
         elif evento.key == TECLA_USAR_POCAO:
             self.usar_pocao()
 

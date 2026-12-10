@@ -7,14 +7,17 @@ Os frames ficam em boss2.png (4x4):
     linha 4: ataque corpo a corpo
 """
 
+import math
 from pathlib import Path
 
 import pygame
 
 from .config import (
     BOSS2_DIST_ALVO,
+    BOSS2_ORBITAIS,
     BOSS2_PADROES,
     BOSS2_QUADRO_IDLE,
+    BOSS2_RAIO_ORBITAL,
     BOSS2_SPRITE_COLUNAS,
     BOSS2_SPRITE_ESCALA,
     BOSS2_SPRITE_LINHAS,
@@ -25,12 +28,15 @@ from .config import (
     BOSS2_TEMPO_INVULNERAVEL,
     BOSS2_TEMPO_TRANSICAO,
     BOSS2_VEL_CORPO,
+    BOSS2_VEL_ORBITAL,
     BOSS2_VEL_PROJETIL,
+    BOSS2_VIDA_INVOCAR_ARANHAS,
+    BOSS2_VIDA_INVOCAR_DRONES,
     BOSS2_VIDA,
 )
 from .fisica import mover
 from .inimigos import Inimigo
-from .projeteis import ProjetilRoxo
+from .projeteis import ProjetilOrbital, ProjetilRoxo
 from .sprites import fatiar_spritesheet
 
 ESTADOS_SEGUROS = (
@@ -94,6 +100,18 @@ class Boss2(Inimigo):
         self.coracao_pendente = False
         self.limpar_projeteis = False
         self.anuncio = None
+        #NEW: Guarda pedidos de invocação e impede que cada limite dispare mais de uma vez.
+        self.invocacoes_pendentes = []
+        self.invocacoes_disparadas = set()
+        if fase_inicial >= 2:
+            self.invocacoes_disparadas.add("aranhas_fase1")
+        if fase_inicial >= 3:
+            self.invocacoes_disparadas.add("drones_fase2")
+            self._solicitar_invocacao(
+                "invocacao_fase3",
+                ["drone"] * 3 + ["aranha"] * 3,
+                "Fase 3: o chefe invocou 3 drones e 3 aranhas!",
+            )
 
         frames = _carregar_frames()
         self.frames = frames
@@ -149,6 +167,14 @@ class Boss2(Inimigo):
         self.indice = (self.indice + 1) % len(padrao)
         self._iniciar(*padrao[self.indice])
 
+    def _solicitar_invocacao(self, chave, tipos, anuncio):
+        #NEW: A sala consome a fila depois de terminar de percorrer os inimigos.
+        if chave in self.invocacoes_disparadas:
+            return
+        self.invocacoes_disparadas.add(chave)
+        self.invocacoes_pendentes.extend(tipos)
+        self.anuncio = anuncio
+
     # --- Teletransporte ---
     def _ao_entrar(self, sala, jogador):
         """Efeitos de quem acabou de entrar no estado atual."""
@@ -158,6 +184,19 @@ class Boss2(Inimigo):
             self._colocar(FORA_DA_TELA)
         elif self.estado == "surgir" and self.destino is not None:
             self._colocar(self.destino)
+        elif self.estado == "orbitar":
+            #NEW: Distribui projéteis igualmente ao redor do chefe conforme a fase.
+            quantidade = BOSS2_ORBITAIS[self.fase]
+            for indice in range(quantidade):
+                angulo = 2 * math.pi * indice / quantidade
+                sala.projeteis_boss.append(
+                    ProjetilOrbital(
+                        self,
+                        angulo,
+                        BOSS2_RAIO_ORBITAL,
+                        BOSS2_VEL_ORBITAL[self.fase],
+                    )
+                )
         elif self.estado == "corpo_a_corpo":
             para = self._para_o_jogador(jogador)
             if para.length_squared() > 0:
@@ -195,6 +234,7 @@ class Boss2(Inimigo):
     def levar_dano(self, dano, origem):
         if self.morte_ativa or self.estado in ESTADOS_INTANGIVEIS:
             return False
+        vida_anterior = self.vida
         if not super().levar_dano(dano, origem):
             return False
 
@@ -205,13 +245,34 @@ class Boss2(Inimigo):
             self.dano_ativo = False
             return True
 
+        #NEW: Invoca inimigos ao cruzar os limites de vida definidos para cada fase.
+        if vida_anterior > BOSS2_VIDA_INVOCAR_ARANHAS >= self.vida:
+            self._solicitar_invocacao(
+                "aranhas_fase1",
+                ["aranha"] * 2,
+                "O chefe invocou aranhas!",
+            )
+        if vida_anterior > BOSS2_VIDA_INVOCAR_DRONES >= self.vida:
+            self._solicitar_invocacao(
+                "drones_fase2",
+                ["drone"] * 2,
+                "O chefe invocou drones!",
+            )
+
         nova_fase = self._fase_por_vida()
         if nova_fase > self.fase:
             self.fase = nova_fase
             self.indice = -1
             self.coracao_pendente = True
             self.limpar_projeteis = True
-            self.anuncio = f"O chefe ficou furioso! Fase {nova_fase}/3"
+            if nova_fase == 3:
+                self._solicitar_invocacao(
+                    "invocacao_fase3",
+                    ["drone"] * 3 + ["aranha"] * 3,
+                    "Fase 3: o chefe invocou 3 drones e 3 aranhas!",
+                )
+            else:
+                self.anuncio = f"O chefe ficou furioso! Fase {nova_fase}/3"
             self._iniciar("transicao", BOSS2_TEMPO_TRANSICAO)
         else:
             self.dano_ativo = True

@@ -1,5 +1,7 @@
 """Projéteis do chefe e da arma de tiro do jogador."""
 
+import math
+
 import pygame
 
 from .config import ALTURA, ARMA_TIRO_TAMANHO, LARGURA
@@ -42,3 +44,43 @@ class ProjetilRoxo(Projetil):
 
     TAMANHO = 14
     COR = (185, 95, 255)
+
+
+#NEW: Projétil que acompanha o chefe e só existe durante o ataque orbital.
+class ProjetilOrbital(Projetil):
+    """Projétil que gira ao redor do Boss 2 enquanto ele executa esse ataque."""
+
+    TAMANHO = 12
+    COR = (255, 105, 220)
+
+    def __init__(self, boss, angulo, raio, velocidade):
+        self.boss = boss
+        self.angulo = angulo
+        self.raio = raio
+        self.velocidade_angular = velocidade
+        self.posicao = pygame.Vector2(boss.rect.center)
+        self.rect = pygame.Rect(0, 0, self.TAMANHO, self.TAMANHO)
+        self.vivo = True
+        self._atualizar_posicao()
+
+    def _atualizar_posicao(self):
+        centro_x, centro_y = self.boss.rect.center
+        self.posicao.update(
+            centro_x + math.cos(self.angulo) * self.raio,
+            centro_y + math.sin(self.angulo) * self.raio,
+        )
+        self.rect.center = (round(self.posicao.x), round(self.posicao.y))
+
+    def atualizar(self, dt, sala):
+        if not self.boss.vivo or self.boss.estado != "orbitar":
+            self.vivo = False
+            return
+
+        self.angulo = (self.angulo + self.velocidade_angular * dt) % math.tau
+        self._atualizar_posicao()
+
+    def desenhar(self, superficie):
+        pygame.draw.circle(superficie, self.COR, self.rect.center, self.TAMANHO // 2)
+        pygame.draw.circle(
+            superficie, (255, 225, 250), self.rect.center, self.TAMANHO // 2, 2
+        )
