@@ -14,10 +14,8 @@ from .config import (
     ARMA_TIRO_DANO,
     BOSS2_MEMORIAS,
     CHANCE_POCAO,
-    CHAVE_COLUNAS,
     CHAVE_ESCALA,
-    CHAVE_LINHAS,
-    CHAVE_QUADROS_POR_SEGUNDO,
+    CHAVE_IMAGEM,
     COLETAVEL_TAMANHO,
     COLUNAS,
     COR_PAREDE,
@@ -175,7 +173,7 @@ class Item:
         self.frames_espada = []
         self.frames_pocao = []
         self.frames_cura_tudo = []
-        self.frames_chave = []
+        self.imagem_chave = None
         self.imagem_arma = None
         #NEW: Guarda os quadros animados da spritesheet da memória.
         self.frames_memoria = []
@@ -217,12 +215,9 @@ class Item:
 
         if tipo == "chave":
             raiz = Path(raiz_projeto) if raiz_projeto else Path(__file__).resolve().parent.parent
-            caminho = raiz / "assets" / "images" / "chave.png"
-            folha = pygame.image.load(str(caminho)).convert_alpha()
-            self.frames_chave = [
-                pygame.transform.scale(quadro, CHAVE_ESCALA)
-                for quadro in fatiar_spritesheet(folha, CHAVE_COLUNAS, CHAVE_LINHAS)
-            ]
+            caminho = raiz / "assets" / "images" / CHAVE_IMAGEM
+            imagem = pygame.image.load(str(caminho)).convert_alpha()
+            self.imagem_chave = pygame.transform.scale(imagem, CHAVE_ESCALA)
 
         ##H: Carrega a spritesheet própria da poção que restaura toda a vida.
         if tipo == "cura_tudo":
@@ -267,11 +262,10 @@ class Item:
             quadro = self.frames_pocao[indice]
             superficie.blit(quadro, quadro.get_rect(center=self.rect.center))
         elif self.tipo == "chave":
-            indice = (
-                pygame.time.get_ticks() * CHAVE_QUADROS_POR_SEGUNDO // 1000
-            ) % len(self.frames_chave)
-            quadro = self.frames_chave[indice]
-            superficie.blit(quadro, quadro.get_rect(center=self.rect.center))
+            superficie.blit(
+                self.imagem_chave,
+                self.imagem_chave.get_rect(center=self.rect.center),
+            )
         elif self.tipo == "arma_projetil":
             balanco = round(2 * math.cos(math.radians(pygame.time.get_ticks() / 4)))
 

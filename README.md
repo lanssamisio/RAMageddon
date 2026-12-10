@@ -42,6 +42,7 @@ Projeto desenvolvido para a disciplina **Introdução à Programação** do Cent
 | Usar poção | `H` |
 | Entrar no portal | `E` perto de um portal ativo |
 | Atirar com a arma | Botão esquerdo do mouse, após obter a arma |
+| Alternar tela cheia | `F11` |
 
 ### Depuração
 
@@ -98,7 +99,16 @@ RAMargedom/
 │       ├── boss2.png
 │       ├── boss_arena.png
 │       ├── boss_arena2.png
-│       ├── chave.png
+│       ├── boss_atirar.png
+│       ├── boss_aviso.png
+│       ├── boss_dano.png
+│       ├── boss_entrada.png
+│       ├── boss_exausto.png
+│       ├── boss_investida.png
+│       ├── boss_morte.png
+│       ├── boss_perseguir.png
+│       ├── boss_transicao.png
+│       ├── chave1.png
 │       ├── coracao.png
 │       ├── coracao_perdido.png
 │       ├── drone.png
@@ -111,8 +121,7 @@ RAMargedom/
 │       ├── portal.png
 │       ├── princesa.png
 │       ├── sala2.png
-│       ├── sala_princesa.png
-│       └── sprite_boss1.png
+│       └── sala_princesa.png
 ├── src/
 │   ├── __init__.py
 │   ├── audio.py

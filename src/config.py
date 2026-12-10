@@ -31,11 +31,9 @@ ESPADA_LINHAS = 3
 ESPADA_ESCALA = (96, 72)
 ESPADA_QUADROS_POR_SEGUNDO = 10
 
-# Chave de fenda: spritesheet 4x3 com a animação em loop.
-CHAVE_COLUNAS = 4
-CHAVE_LINHAS = 3
-CHAVE_ESCALA = (48, 43)
-CHAVE_QUADROS_POR_SEGUNDO = 12
+# Chave de fenda: sprite único e estático.
+CHAVE_IMAGEM = "chave1.png"
+CHAVE_ESCALA = (48, 48)
 
 # Área de coleta dos drops no chão.
 COLETAVEL_TAMANHO = 30
@@ -106,10 +104,33 @@ DRONE_QUADROS_POR_SEGUNDO = 12
 # mexa primeiro em BOSS_VIDA e nas durações de "exausto" (a janela de ataque).
 BOSS_VIDA = 90               # divisível por 3 (3 fases de vida igual)
 BOSS_TAMANHO = 56
-BOSS_SPRITESHEET = "sprite_boss1.png"
-BOSS_SPRITE_COLUNAS = 4
-BOSS_SPRITE_LINHAS = 3
-BOSS_SPRITE_ESCALA = (128, 114)
+# Cada estado tem a própria spritesheet, com quadros de 128x128 e 1 px de
+# espaço entre as células. A escala mantém o tamanho visual antigo do boss.
+BOSS_SPRITE_ESCALA = (104, 104)
+BOSS_SPRITE_ESPACAMENTO = 1
+BOSS_ANIMACOES = {
+    "entrada": ("boss_entrada.png", 2, 3),
+    "perseguir": ("boss_perseguir.png", 2, 3),
+    "aviso": ("boss_aviso.png", 2, 2),
+    "investida": ("boss_investida.png", 2, 2),
+    "atirar": ("boss_atirar.png", 2, 3),
+    "exausto": ("boss_exausto.png", 2, 2),
+    "transicao": ("boss_transicao.png", 3, 3),
+    "dano": ("boss_dano.png", 1, 2),
+    "morte": ("boss_morte.png", 3, 3),
+}
+# Intervalo entre quadros (s). Mantém a duração dos ciclos antigos.
+BOSS_QUADRO_SEGUNDOS = {
+    "entrada": 0.15,
+    "perseguir": 0.30,
+    "aviso": 0.10,
+    "investida": 0.075,
+    "atirar": 0.15,
+    "exausto": 0.20,
+    "transicao": 0.10,
+    "dano": 0.10,
+    "morte": 0.075,
+}
 BOSS_TEMPO_INVULNERAVEL = 0.55  # s entre golpes que o boss aceita (impede spam)
 BOSS_TEMPO_ENTRADA = 2.0        # s de apresentação, sem dano
 BOSS_TEMPO_TRANSICAO = 3.0      # s invulnerável ao mudar de fase

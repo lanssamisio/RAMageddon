@@ -24,9 +24,9 @@ from .sprites import fatiar_spritesheet
 _cache_frames = {}
 
 
-def carregar_animacao(nome, colunas, linhas, escala):
+def carregar_animacao(nome, colunas, linhas, escala, espacamento=0):
     """Carrega e escala os quadros de uma spritesheet uma única vez."""
-    chave = (nome, colunas, linhas, escala)
+    chave = (nome, colunas, linhas, escala, espacamento)
     if chave in _cache_frames:
         return _cache_frames[chave]
 
@@ -37,7 +37,7 @@ def carregar_animacao(nome, colunas, linhas, escala):
 
     _cache_frames[chave] = [
         pygame.transform.smoothscale(quadro, escala)
-        for quadro in fatiar_spritesheet(folha, colunas, linhas)
+        for quadro in fatiar_spritesheet(folha, colunas, linhas, espacamento)
     ]
     return _cache_frames[chave]
 

@@ -9,12 +9,12 @@ import math
 import pygame
 
 from .config import (
+    BOSS_ANIMACOES,
     BOSS_LEQUE_GRAUS,
     BOSS_PADROES,
-    BOSS_SPRITE_COLUNAS,
+    BOSS_QUADRO_SEGUNDOS,
     BOSS_SPRITE_ESCALA,
-    BOSS_SPRITE_LINHAS,
-    BOSS_SPRITESHEET,
+    BOSS_SPRITE_ESPACAMENTO,
     BOSS_TAMANHO,
     BOSS_TEMPO_ENTRADA,
     BOSS_TEMPO_EXAUSTO,
@@ -28,7 +28,7 @@ from .config import (
     BOSS_VIDA,
 )
 from .fisica import mover
-from .inimigos import Inimigo
+from .inimigos import Inimigo, carregar_animacao
 from .projeteis import Projetil
 
 # Estados em que o boss NÃO machuca ao encostar (e dá para bater com calma).
@@ -44,11 +44,6 @@ class Boss(Inimigo):
     FORCA_RECUO = 0  # o boss não é empurrado pela espada
     TEMPO_INVULNERAVEL = BOSS_TEMPO_INVULNERAVEL
     COR = (175, 45, 75)
-
-    SPRITESHEET = BOSS_SPRITESHEET
-    COLUNAS = BOSS_SPRITE_COLUNAS
-    LINHAS = BOSS_SPRITE_LINHAS
-    ESCALA = BOSS_SPRITE_ESCALA
 
     def __init__(self, x, y, fase_inicial=1):
         super().__init__(x, y)
@@ -69,57 +64,33 @@ class Boss(Inimigo):
 
         self.estado = ""
         self.timer = 0.0
-        
-        # Sprites do boss: frames 0-3 perseguem, 4-5 avisam,
-        # 6-7 investem e 8-11 ficam atordoados.
-        self.quadros_entrada = self.frames[0:4]
-        self.indice_entrada = 0
-        self.timer_entrada = 0.0
-        self.intervalo_entrada = 0.20
 
-        self.quadros_perseguir = self.frames[0:4]
-        self.indice_perseguir = 0
-        self.timer_perseguir = 0.0
-        self.intervalo_perseguir = 0.40
+        # Cada estado tem a própria spritesheet. Algumas folhas deixam a
+        # última célula vazia, então descartamos quadros sem pixels.
+        self.animacoes = {}
+        for estado, (arquivo, colunas, linhas) in BOSS_ANIMACOES.items():
+            try:
+                quadros = carregar_animacao(
+                    arquivo,
+                    colunas,
+                    linhas,
+                    BOSS_SPRITE_ESCALA,
+                    BOSS_SPRITE_ESPACAMENTO,
+                )
+            except (pygame.error, OSError):
+                quadros = []
+            self.animacoes[estado] = [
+                quadro
+                for quadro in quadros
+                if quadro.get_bounding_rect().width > 0
+            ]
+        self.indice_quadro = {estado: 0 for estado in self.animacoes}
+        self.timer_quadro = {estado: 0.0 for estado in self.animacoes}
 
-        self.quadros_aviso = self.frames[4:6]
-        self.indice_aviso = 0
-        self.timer_aviso = 0.0
-        self.intervalo_aviso = 0.20
-
-        self.quadros_investida = self.frames[6:8]
-        self.indice_investida = 0
-        self.timer_investida = 0.0
-        self.intervalo_investida = 0.15
-
-        self.quadros_atirar = self.frames[4:6]
-        self.indice_atirar = 0
-        self.timer_atirar = 0.0
-        self.intervalo_atirar = 0.20
-
-        self.quadros_exausto = self.frames[8:12]
-        self.indice_exausto = 0
-        self.timer_exausto = 0.0
-        self.intervalo_exausto = 0.20
-
-        self.quadros_transicao = self.frames[8:12]
-        self.indice_transicao = 0
-        self.timer_transicao = 0.0
-        self.intervalo_transicao = 0.20
-
-        self.quadros_dano = self.frames[8:10]
-        self.indice_dano = 0
-        self.timer_dano = 0.0
-        self.intervalo_dano = 0.10
         self.dano_ativo = False
-
-        self.quadros_morte = self.frames[8:12]
-        self.indice_morte = 0
-        self.timer_morte = 0.0
-        self.tempo_morte_total = 0.0
-        self.intervalo_morte = 0.15
         self.morte_ativa = False
         self.morte_concluida = False
+        self.tempo_morte_total = 0.0
 
         # Inicia o estado inicial do boss
         self._iniciar("entrada", BOSS_TEMPO_ENTRADA if fase_inicial == 1 else 1.0)
@@ -137,6 +108,10 @@ class Boss(Inimigo):
             return 2
         return 3
 
+    def _reiniciar_quadro(self, estado):
+        self.indice_quadro[estado] = 0
+        self.timer_quadro[estado] = 0.0
+
     def _iniciar(self, estado, duracao):
         self.estado = estado
         self.timer = duracao
@@ -144,28 +119,8 @@ class Boss(Inimigo):
         if estado == "aviso":
             # A direção é travada aqui: dá para desviar de lado durante o aviso.
             self.direcao_investida = self.olhar.copy()
-            self.indice_aviso = 0
-            self.timer_aviso = 0.0
-        #sempre que o boss começar a perseguir novamente, a animação recomeçará do primeiro quadro.
-        if estado == "perseguir":
-            self.indice_perseguir = 0
-            self.timer_perseguir = 0.0
-        #Reiniciar animação
-        if estado == "investida":
-            self.indice_investida = 0
-            self.timer_investida = 0.0
-       
-        if estado == "atirar":
-            self.indice_atirar = 0
-            self.timer_atirar = 0.0
-
-        if estado == "transicao":
-            self.indice_transicao = 0
-            self.timer_transicao = 0.0
-
-        if estado == "dano":
-            self.indice_dano = 0
-            self.timer_dano = 0.0
+        # Sempre que um estado começa, a animação volta ao primeiro quadro.
+        self._reiniciar_quadro(estado)
 
     def _proximo_passo(self):
         padrao = BOSS_PADROES[self.fase]
@@ -181,8 +136,7 @@ class Boss(Inimigo):
         if not self.vivo:
             self.morte_ativa = True
             self.morte_concluida = False
-            self.indice_morte = 0
-            self.timer_morte = 0.0
+            self._reiniciar_quadro("morte")
             self.tempo_morte_total = 0.0
             return True
 
@@ -195,9 +149,8 @@ class Boss(Inimigo):
             self.anuncio = f"O chefe ficou furioso! Fase {nova_fase}/3"
             self._iniciar("transicao", BOSS_TEMPO_TRANSICAO)
 
-        elif self.quadros_dano:
-            self.indice_dano = 0
-            self.timer_dano = 0.0
+        elif self.animacoes.get("dano"):
+            self._reiniciar_quadro("dano")
             self.dano_ativo = True
 
         return True       
@@ -221,25 +174,77 @@ class Boss(Inimigo):
                 Projetil(self.rect.center, direcao, BOSS_VEL_PROJETIL[self.fase])
             )
 
+    # --- Animação ---
+    def _animar_estado(self, dt):
+        estado = self.estado
+        quadros = self.animacoes.get(estado, [])
+        if not quadros:
+            return
+
+        intervalo = BOSS_QUADRO_SEGUNDOS[estado]
+        self.timer_quadro[estado] += dt
+        while self.timer_quadro[estado] >= intervalo:
+            self.timer_quadro[estado] -= intervalo
+            if estado == "entrada":
+                # A apresentação toca uma vez e para no último quadro.
+                if self.indice_quadro[estado] < len(quadros) - 1:
+                    self.indice_quadro[estado] += 1
+            else:
+                self.indice_quadro[estado] = (
+                    self.indice_quadro[estado] + 1
+                ) % len(quadros)
+
+    def _animar_dano(self, dt):
+        quadros = self.animacoes.get("dano", [])
+        if not quadros:
+            self.dano_ativo = False
+            return
+
+        intervalo = BOSS_QUADRO_SEGUNDOS["dano"]
+        self.timer_quadro["dano"] += dt
+        while self.timer_quadro["dano"] >= intervalo:
+            self.timer_quadro["dano"] -= intervalo
+            self.indice_quadro["dano"] += 1
+            if self.indice_quadro["dano"] >= len(quadros):
+                self.indice_quadro["dano"] = 0
+                self.dano_ativo = False
+                break
+
+    def _quadro_atual(self):
+        if self.morte_ativa:
+            estado = "morte"
+        elif self.dano_ativo:
+            estado = "dano"
+        else:
+            estado = self.estado
+
+        quadros = self.animacoes.get(estado, [])
+        if not quadros:
+            return None
+        indice = min(self.indice_quadro[estado], len(quadros) - 1)
+        return quadros[indice]
+
     # --- Lógica ---
     def atualizar(self, dt, sala, jogador):
         if not self.vivo and not self.morte_ativa:
             return
 
         if self.morte_ativa:
-            if not self.quadros_morte:
+            quadros = self.animacoes.get("morte", [])
+            if not quadros:
                 self.morte_ativa = False
                 self.morte_concluida = True
                 return
 
-            self.timer_morte += dt
             self.tempo_morte_total += dt
+            self.timer_quadro["morte"] += dt
+            intervalo = BOSS_QUADRO_SEGUNDOS["morte"]
 
-            while self.timer_morte >= self.intervalo_morte:
-                self.timer_morte -= self.intervalo_morte
+            while self.timer_quadro["morte"] >= intervalo:
+                self.timer_quadro["morte"] -= intervalo
 
-                if self.indice_morte < len(self.quadros_morte) - 1:
-                    self.indice_morte += 1
+                if self.indice_quadro["morte"] < len(quadros) - 1:
+                    self.indice_quadro["morte"] += 1
                 else:
                     self.morte_concluida = True
                     break
@@ -254,82 +259,9 @@ class Boss(Inimigo):
         if para.length_squared() > 0:
             self.olhar = para.normalize()
 
-        # Avança os frames da animação de entrada
-        if self.estado == "entrada" and self.quadros_entrada:
-            self.timer_entrada += dt
-
-            while self.timer_entrada >= self.intervalo_entrada:
-                self.timer_entrada -= self.intervalo_entrada
-
-                if self.indice_entrada < len(self.quadros_entrada) - 1:
-                    self.indice_entrada += 1
-
-        # Avança os frames da animação de perseguição
-        if self.estado == "perseguir" and self.quadros_perseguir:
-            self.timer_perseguir += dt
-            while self.timer_perseguir >= self.intervalo_perseguir:
-                self.timer_perseguir -= self.intervalo_perseguir
-                self.indice_perseguir = (
-                    (self.indice_perseguir + 1) % len(self.quadros_perseguir)
-                )
-        
-        # Avança os frames da animação de aviso
-        if self.estado == "aviso" and self.quadros_aviso:
-            self.timer_aviso += dt
-            while self.timer_aviso >= self.intervalo_aviso:
-                self.timer_aviso -= self.intervalo_aviso
-                self.indice_aviso = (
-                    (self.indice_aviso + 1) % len(self.quadros_aviso)
-                )
-
-        # Avança os frames da animação de investida
-        if self.estado == "investida" and self.quadros_investida:
-            self.timer_investida += dt
-            while self.timer_investida >= self.intervalo_investida:
-                self.timer_investida -= self.intervalo_investida
-                self.indice_investida = (
-                    (self.indice_investida + 1) % len(self.quadros_investida)
-                )
-
-        # Avança os frames da animação de atirar
-        if self.estado == "atirar" and self.quadros_atirar:
-            self.timer_atirar += dt
-            while self.timer_atirar >= self.intervalo_atirar:
-                self.timer_atirar -= self.intervalo_atirar
-                self.indice_atirar = (
-                    (self.indice_atirar + 1) % len(self.quadros_atirar)
-                )
-
-        # Avança os frames da animação de exaustão
-        if self.estado == "exausto" and self.quadros_exausto:
-            self.timer_exausto += dt
-            while self.timer_exausto >= self.intervalo_exausto:
-                self.timer_exausto -= self.intervalo_exausto
-                self.indice_exausto = (
-                    (self.indice_exausto + 1) % len(self.quadros_exausto)
-                )
-
-        # Avança os frames da animação de transição
-        if self.estado == "transicao" and self.quadros_transicao:
-            self.timer_transicao += dt
-            while self.timer_transicao >= self.intervalo_transicao:
-                self.timer_transicao -= self.intervalo_transicao
-                self.indice_transicao = (
-                    (self.indice_transicao + 1) % len(self.quadros_transicao)
-                )
-
-       # Avança os frames da animação de dano
-        if self.dano_ativo and self.quadros_dano:
-            self.timer_dano += dt
-
-            while self.timer_dano >= self.intervalo_dano:
-                self.timer_dano -= self.intervalo_dano
-                self.indice_dano += 1
-
-                if self.indice_dano >= len(self.quadros_dano):
-                    self.indice_dano = 0
-                    self.dano_ativo = False
-                    break
+        self._animar_estado(dt)
+        if self.dano_ativo:
+            self._animar_dano(dt)
 
         self.timer -= dt
 
@@ -357,34 +289,14 @@ class Boss(Inimigo):
         if not self.vivo and not self.morte_ativa:
             return
 
-        quadro = None
         alpha = 255
-        if self.morte_ativa and self.quadros_morte:
-            quadro = self.quadros_morte[self.indice_morte]
+        if self.morte_ativa:
             progresso = min(1.0, self.tempo_morte_total / BOSS_TEMPO_FADE_MORTE)
             alpha = max(0, round(255 * (1 - progresso)))
             if alpha <= 0:
                 return
-        elif self.dano_ativo and self.quadros_dano:
-            quadro = self.quadros_dano[self.indice_dano]
 
-        elif self.estado == "entrada" and self.quadros_entrada:
-            quadro = self.quadros_entrada[self.indice_entrada]
-
-        elif self.estado == "perseguir" and self.quadros_perseguir:
-            quadro = self.quadros_perseguir[self.indice_perseguir]
-
-        elif self.estado == "aviso" and self.quadros_aviso:
-            quadro = self.quadros_aviso[self.indice_aviso]
-
-        elif self.estado == "investida" and self.quadros_investida:
-            quadro = self.quadros_investida[self.indice_investida]
-        elif self.estado == "atirar" and self.quadros_atirar:
-            quadro = self.quadros_atirar[self.indice_atirar]
-        elif self.estado == "exausto" and self.quadros_exausto:
-            quadro = self.quadros_exausto[self.indice_exausto]
-        elif self.estado == "transicao" and self.quadros_transicao:
-            quadro = self.quadros_transicao[self.indice_transicao]
+        quadro = self._quadro_atual()
 
         if quadro and self.estado in ("aviso", "investida"):
             direcao = self.direcao_investida

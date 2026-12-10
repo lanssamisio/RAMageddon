@@ -6,8 +6,7 @@ from src.audio import tocar_musica
 from src.carregador import PASTA, carregar_spritesheet
 from src.config import (
     ALTURA,
-    CHAVE_COLUNAS,
-    CHAVE_LINHAS,
+    CHAVE_IMAGEM,
     DT_MAXIMO,
     ESPADA_COLUNAS,
     ESPADA_LINHAS,
@@ -32,6 +31,18 @@ from src.sprites import fatiar_spritesheet
 from src.transicao import Transicao
 
 TECLA_ENTRAR_PORTAL = pygame.K_e
+TELA_CHEIA = False
+
+
+def alternar_tela_cheia():
+    """Alterna entre janela e tela cheia preservando a resolução lógica."""
+    global TELA_CHEIA
+    TELA_CHEIA = not TELA_CHEIA
+    if TELA_CHEIA:
+        flag = pygame.SCALED | pygame.FULLSCREEN
+    else:
+        flag = 0
+    return pygame.display.set_mode((LARGURA, ALTURA), flag)
 
 
 def desenhar_texto(superficie, fonte, texto, centro_x, y, cor=(255, 255, 255)):
@@ -76,9 +87,12 @@ def desenhar_slot(superficie, x, y, itens):
 
 
 def desenhar_coletaveis(superficie, fonte, jogador, icones):
-    #NEW: Exibe equipamentos, chave e poções em três slots com ícones maiores.
+    #NEW: Slots empilhados verticalmente no centro da borda direita.
     inventario = jogador.inventario
-    x, y, intervalo = 12, ALTURA - 84, 80
+    tamanho = 72
+    espaco = 8
+    x = LARGURA - 12 - tamanho
+    y = (ALTURA - (tamanho * 3 + espaco * 2)) // 2
     desenhar_slot(
         superficie,
         x,
@@ -90,23 +104,25 @@ def desenhar_coletaveis(superficie, fonte, jogador, icones):
     )
     desenhar_slot(
         superficie,
-        x + intervalo,
-        y,
+        x,
+        y + tamanho + espaco,
         ((icones["chave"], inventario["chave"] > 0),),
     )
+    y_pocao = y + (tamanho + espaco) * 2
     desenhar_slot(
         superficie,
-        x + intervalo * 2,
-        y,
+        x,
+        y_pocao,
         ((icones["pocao"], inventario["pocao"] > 0),),
     )
     quantidade = fonte.render(str(inventario["pocao"]), False, (255, 255, 255))
+    largura_caixa = max(26, quantidade.get_width() + 10)
     caixa = pygame.Surface(
-        (max(26, quantidade.get_width() + 10), quantidade.get_height() + 6),
+        (largura_caixa, quantidade.get_height() + 6),
         pygame.SRCALPHA,
     )
     caixa.fill((0, 0, 0, 195))
-    posicao = (x + intervalo * 3, y + 8)
+    posicao = (x - espaco - largura_caixa, y_pocao + 8)
     superficie.blit(caixa, posicao)
     superficie.blit(quantidade, (posicao[0] + 5, posicao[1] + 3))
 
@@ -132,6 +148,7 @@ def desenhar_acoes_menu(superficie, fonte):
         ("Usar poção", "H"),
         ("Entrar no portal", "E"),
         ("Atirar", "Mouse esquerdo"),
+        ("Tela cheia", "F11"),
     )
     titulo = "Ações do jogador"
     linhas = [f"{acao}: {tecla}" for acao, tecla in acoes]
@@ -214,7 +231,7 @@ def main():
     icones = {
         "espada": carregar_icone("espada.png", ESPADA_COLUNAS, ESPADA_LINHAS),
         "arma": carregar_icone("sprite_arma.png"),
-        "chave": carregar_icone("chave.png", CHAVE_COLUNAS, CHAVE_LINHAS),
+        "chave": carregar_icone(CHAVE_IMAGEM),
         "pocao": carregar_icone("pocao_cura.png", POCAO_COLUNAS, POCAO_LINHAS),
     }
     tamanho_coracao = (24, 22)
@@ -268,6 +285,8 @@ def main():
             for evento in pygame.event.get():
                 if evento.type == pygame.QUIT:
                     rodando = False
+                elif evento.type == pygame.KEYDOWN and evento.key == pygame.K_F11:
+                    tela = alternar_tela_cheia()
                 elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
                     if botao_jogar.collidepoint(evento.pos):
                         menu_ativo = False
@@ -299,6 +318,8 @@ def main():
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
                 rodando = False
+            elif evento.type == pygame.KEYDOWN and evento.key == pygame.K_F11:
+                tela = alternar_tela_cheia()
             elif evento.type == pygame.KEYDOWN and not debug.tratar_tecla(evento.key, sala, jogador):
                 if evento.key == TECLA_ENTRAR_PORTAL:
                     entrar_portal = True
