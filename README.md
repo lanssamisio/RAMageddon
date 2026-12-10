@@ -1,6 +1,6 @@
 # RAMargedom
 
-Jogo 2D desenvolvido em Python com Pygame Community Edition (`pygame-ce`). O projeto combina exploração, combate, progressão por portais, chefes e recursos de depuração.
+Jogo 2D de ação e exploração inspirado em Zelda, desenvolvido em Python com Pygame-ce.
 
 Projeto desenvolvido para a disciplina **Introdução à Programação** do Centro de Informática, Universidade Federal de Pernambuco.
 
@@ -10,19 +10,23 @@ Projeto desenvolvido para a disciplina **Introdução à Programação** do Cent
 - Movimento em quatro direções com animação baseada em tempo.
 - Colisões por uma grade de tiles de 25 x 25 pixels, incluindo paredes internas invisíveis.
 - Espada colecionável que libera o portal animado da sala inicial.
-- Navegação entre seis salas exclusivamente por portais.
+- Navegação entre cinco salas exclusivamente por portais, usados com a tecla `E`.
+- Inventário com espada, arma de tiro, chave de fenda e poções de cura.
+- Dois chefes com múltiplas fases, padrões de ataque e animações próprias.
+- Princesa presa em uma jaula na Sala 5, resgatada com a chave de fenda.
 - Transições suaves com efeito de pixelização.
+- Trilha sonora para o menu, as áreas comuns e cada chefe.
 - Sistema de depuração integrado ao jogo.
 
 ## Ideação e objetivo do projeto
 
 
 
-- **Ideia e inspiração:**  
-- **Objetivo principal:**  
-- **Regras e progressão:**  
-- **Fluxo pretendido:**  
-- **Personagem e elementos:**  
+- **Ideia e inspiração:** jogo de ação 2D com salas fechadas, combate e progressão inspirada em Zelda.
+- **Objetivo principal:** atravessar as cinco salas, derrotar os dois chefes, obter a chave de fenda e resgatar a princesa.
+- **Regras e progressão:** cada portal só é ativado após o objetivo da sala ser concluído; a troca de sala acontece ao pressionar `E` perto do portal ativo.
+- **Fluxo pretendido:** Sala 1 → Sala 2 → Sala 3 → Sala 4 → Sala 5 → Sala 1.
+- **Personagem e elementos:** jogador, espada, arma de tiro, poções, chave de fenda, chefes, princesa e jaula.
 
 ## Controles
 
@@ -33,6 +37,9 @@ Projeto desenvolvido para a disciplina **Introdução à Programação** do Cent
 | Mover para esquerda | `A` ou `←` |
 | Mover para direita | `D` ou `→` |
 | Atacar | `Espaço` ou `J` |
+| Usar poção | `H` |
+| Entrar no portal | `E` perto de um portal ativo |
+| Atirar com a arma | Botão esquerdo do mouse, após obter a arma |
 
 ### Depuração
 
@@ -75,20 +82,47 @@ python3 main.py
 ```text
 RAMargedom/
 ├── assets/
+│   ├── audio/
+│   │   ├── intro.mp3
+│   │   ├── 1_come_to.mp3
+│   │   ├── 2_boss1.mp3
+│   │   └── 3_boss2.mp3
 │   └── images/
 │       ├── andar_baixo.png
 │       ├── andar_baixo.txt
 │       ├── andar_cima.png
 │       ├── andar_cima.txt
+│       ├── aranha.png
+│       ├── boss2.png
+│       ├── boss_arena.png
+│       ├── boss_arena2.png
+│       ├── chave.png
+│       ├── coracao.png
+│       ├── coracao_perdido.png
+│       ├── drone.png
+│       ├── espada.png
+│       ├── golpe.png
 │       ├── mapa inicial.png
+│       ├── menu.png
+│       ├── pocao_cura.png
+│       ├── pocao_curatudo.png
 │       ├── portal.png
-│       └── sala2.png
+│       ├── princesa.png
+│       ├── sala2.png
+│       ├── sala_princesa.png
+│       └── sprite_boss1.png
 ├── src/
 │   ├── __init__.py
+│   ├── audio.py
+│   ├── boss.py
+│   ├── boss2.py
 │   ├── carregador.py
 │   ├── config.py
 │   ├── debug.py
+│   ├── fisica.py
+│   ├── inimigos.py
 │   ├── jogador.py
+│   ├── projeteis.py
 │   ├── salas.py
 │   ├── sprites.py
 │   └── transicao.py
@@ -99,41 +133,57 @@ RAMargedom/
 
 ### Principais módulos
 
-- **`main.py`**: inicializa o Pygame, executa o loop principal e integra movimento, itens, salas e interface.
-- **`src/config.py`**: reúne resolução, FPS, tamanho dos tiles, bordas, cores e configurações da transição.
-- **`src/jogador.py`**: implementa movimento, colisões, animações e ataque.
-- **`src/salas.py`**: define o mapa das seis salas, paredes internas, itens e portais.
+- **`main.py`**: inicializa o Pygame, executa o loop principal e integra movimento, itens, salas, música e interface.
+- **`src/config.py`**: reúne resolução, FPS, tiles, bordas, cores, configurações de sprites, fases dos chefes e tempos de animação.
+- **`src/jogador.py`**: implementa movimento, colisões, animações, ataque, inventário, uso de poções e tiro com a arma.
+- **`src/salas.py`**: define as cinco salas, paredes internas, itens, drops, portais e a interação com a jaula da princesa.
+- **`src/inimigos.py`**: contém a classe base dos inimigos, animações e o comportamento de aranhas e drones.
+- **`src/boss.py`**: implementa o Boss 1, seus estados, fases e fade de morte.
+- **`src/boss2.py`**: implementa o Boss 2, com teletransporte, projéteis roxos e ataque corpo a corpo.
+- **`src/projeteis.py`**: define os tiros do jogador e os projéteis do Boss 2.
+- **`src/fisica.py`**: centraliza o movimento com colisão separada nos eixos X e Y.
 - **`src/transicao.py`**: aplica o efeito de pixelização durante a troca de salas.
 - **`src/debug.py`**: fornece visualizações do estado interno e das colisões.
-- **`src/carregador.py`**: carrega e recorta os frames dos sprites a partir dos arquivos `.png` e `.txt`.
-- **`src/sprites.py`**: divide a spritesheet do portal em quadros individuais.
+- **`src/audio.py`**: carrega e alterna as músicas do jogo.
+- **`src/carregador.py`**: carrega e recorta os frames das sprites do jogador a partir dos arquivos `.png` e `.txt`.
+- **`src/sprites.py`**: divide spritesheets em quadros individuais.
 
 ## Arquitetura do projeto
 
 O código inteiro foi dividido nas seguintes partes com o intuito de deixá-lo mais organizado, intuitivo e inteligível:
 
-- **Assets**: Pasta em que se encontram todas as imagens utilizadas pelo jogo. Em `assets/images` estão os sprites do personagem, os fundos das salas 1 e 2 e a spritesheet animada do portal. Os arquivos `.txt` associados aos personagens armazenam as coordenadas dos quadros de cada animação.
-- **Classes**: Pasta em que estão localizadas as principais entidades e comportamentos do jogo. Os arquivos da pasta `src` são organizados em módulos orientados a objetos e definem o jogador, as salas, os itens, o portal e a transição entre áreas. É nessa divisão que ficam a movimentação do personagem, a animação, as colisões e a criação dos elementos visuais.
+- **Assets**: Pasta em que se encontram todas as imagens e músicas utilizadas pelo jogo. Em `assets/images` estão os sprites do personagem, dos inimigos, dos chefes, da princesa, dos itens, da jaula, os fundos das salas e as spritesheets do portal e do menu. Em `assets/audio` ficam as faixas do menu, das áreas comuns e dos chefes. Os arquivos `.txt` associados ao jogador armazenam as coordenadas dos quadros de cada animação.
+- **Classes**: Os arquivos da pasta `src` são organizados em módulos orientados a objetos e definem o jogador, as salas, os itens, os inimigos, os chefes, os projéteis, o portal, a jaula e a transição entre áreas. É nessa divisão que ficam a movimentação do personagem, a animação, as colisões, os ataques e a criação dos elementos visuais.
 - **Functions**: Funções auxiliares distribuídas pelos módulos de `src`. Em `src/carregador.py`, por exemplo, estão as funções responsáveis por ler coordenadas e carregar os quadros das animações; em `src/salas.py`, por gerar o mapa e criar as salas; e em `src/sprites.py`, por separar uma spritesheet em quadros individuais.
-- **Config**: Arquivo em que as constantes gerais são definidas. `src/config.py` concentra o tamanho da tela, os FPS, o tamanho dos tiles, as bordas, os portais, as cores, os blocos da transição e a duração dos efeitos.
+- **Config**: Arquivo em que as constantes gerais são definidas. `src/config.py` concentra o tamanho da tela, os FPS, o tamanho dos tiles, as bordas, os portais, as cores, os sprites, as fases dos chefes, os blocos da transição e a duração dos efeitos.
 - **Engine**: Arquivo principal que faz o jogo entrar em funcionamento contínuo. O `main.py` cria o Pygame, inicializa a tela, produz as salas e executa o loop responsável por ler eventos, atualizar o jogador e os estados da partida e renderizar o cenário a cada frame.
 - **Main**: Arquivo que contém a função `main()` e o bloco `if __name__ == "__main__":`. Esse trecho garante que o jogo seja iniciado apenas quando `main.py` for executado diretamente como programa principal.
 
 ## Organização das salas
 
 ```text
-[6] ← [5] ← [4]
-             ↑
-[1] → [2] → [3]
+[1] → [2] → [3] → [4] → [5]
+ ↑                         │
+ └─────────────────────────┘
 ```
 
-A **Sala 1** apresenta o mapa inicial, a espada e o portal. Ao coletar a espada, o portal é ativado e leva à **Sala 2**. Cada sala seguinte tem um portal para a próxima (`2→3→4→5→6→1`), todos desligados até serem ativados. As bordas são sólidas: não há saídas laterais.
+| Sala | Conteúdo principal | Como liberar o portal |
+| :--- | :--- | :--- |
+| **Sala 1** | Espada e portal inicial | Coletar a espada |
+| **Sala 2** | Aranhas, drone e tutorial de combate | Derrotar todos os inimigos |
+| **Sala 3** | Boss 1 | Derrotar o chefe e coletar a arma |
+| **Sala 4** | Boss 2 | Derrotar o chefe e coletar a chave de fenda |
+| **Sala 5** | Princesa e jaula | Usar a chave de fenda na jaula |
+
+A **Sala 1** apresenta o mapa inicial, a espada e o portal. Ao coletar a espada, o portal é ativado e leva à **Sala 2**. A progressão segue por cinco salas; na **Sala 5**, a princesa está presa em uma jaula que só abre com a chave de fenda obtida do Boss 2. Depois do resgate, o portal da sala é ativado e retorna à **Sala 1**.
+
+Todos os portais começam desligados e só podem ser usados com a tecla `E` quando estiverem ativos e o jogador estiver ao alcance. As bordas são sólidas: não há saídas laterais.
 
 ## Tecnologias utilizadas
 
 - **Python**: linguagem principal.
 - **Pygame Community Edition (`pygame-ce`)**: janela, eventos, desenho, animação e controle de FPS.
-- **Módulos padrão de Python**: `math` e `pathlib`.
+- **Módulos padrão de Python**: `math`, `pathlib` e `random`.
 
 ## Conceitos de Introdução à Programação
 
@@ -185,7 +235,7 @@ if self.estado == "saindo":
 - **Direções sem sprites laterais:** como os arquivos disponíveis são voltados para cima e baixo, as animações laterais reutilizam o sprite inferior com espelhamento horizontal.
 - **Arquivos de animação:** coordenadas diferentes podem produzir folhas incompletas ou índices inválidos; o carregador verifica a existência dos arquivos e usa um desenho provisório quando necessário.
 - **Transição entre salas:** a troca precisa ocorrer no pico da pixelização para que o jogador não enxergue a alteração diretamente.
-- **Consistência do posicionamento:** o jogador entra sempre no centro da sala de destino, dentro da área livre.
+- **Consistência do posicionamento:** o jogador entra logo abaixo do portal da sala de destino, dentro da área livre.
 - **Desempenho:** procurar todas as tiles do mapa a cada movimento seria desnecessário, então `tiles_solidos_perto()` limita a busca aos retângulos próximos.
 
 ### Erros encontrados e soluções

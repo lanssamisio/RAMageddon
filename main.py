@@ -51,6 +51,37 @@ def desenhar_coletaveis(superficie, fonte, jogador):
         y += altura_linha
 
 
+def desenhar_acoes_menu(superficie, fonte):
+    """Mostra os controles de gameplay no canto inferior esquerdo do menu."""
+    acoes = (
+        ("Mover", "WASD / setas"),
+        ("Atacar", "Espaço / J"),
+        ("Usar poção", "H"),
+        ("Entrar no portal", "E"),
+        ("Atirar", "Mouse esquerdo"),
+    )
+    titulo = "Ações do jogador"
+    linhas = [f"{acao}: {tecla}" for acao, tecla in acoes]
+    largura = max(fonte.size(texto)[0] for texto in (titulo, *linhas)) + 24
+    altura_linha = fonte.get_linesize()
+    altura = altura_linha * (len(linhas) + 1) + 20
+    x = 16
+    y = ALTURA - altura - 16
+
+    painel = pygame.Surface((largura, altura), pygame.SRCALPHA)
+    painel.fill((0, 0, 0, 170))
+    superficie.blit(painel, (x, y))
+    superficie.blit(
+        fonte.render(titulo, True, (255, 235, 120)),
+        (x + 12, y + 8),
+    )
+    for indice, linha in enumerate(linhas, start=1):
+        superficie.blit(
+            fonte.render(linha, True, (255, 255, 255)),
+            (x + 12, y + 8 + altura_linha * indice),
+        )
+
+
 def desenhar_vidas(superficie, coracao, coracao_perdido, vidas):
     x_inicial = int(superficie.get_width() * 0.9) - 50
     for indice in range(JOGADOR_VIDAS):
@@ -159,6 +190,7 @@ def main():
             if botao_sair.collidepoint(pos_mouse):
                 tela.blit(brilho_sair, botao_sair.topleft)
 
+            desenhar_acoes_menu(tela, fonte)
             pygame.display.flip()
 
     if rodando:
