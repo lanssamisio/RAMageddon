@@ -12,7 +12,9 @@ Projeto desenvolvido para a disciplina **Introdução à Programação** do Cent
 - Espada colecionável que libera o portal animado da sala inicial.
 - Navegação entre cinco salas exclusivamente por portais, usados com a tecla `E`.
 - Inventário com espada, arma de tiro, chave de fenda e poções de cura.
+- HUD com ícones em slots, mensagens contextuais e fonte Press Start 2P.
 - Dois chefes com múltiplas fases, padrões de ataque e animações próprias.
+- O último chefe deixa oito memórias espalhadas pela arena, além dos itens habituais.
 - Princesa presa em uma jaula na Sala 5, resgatada com a chave de fenda.
 - Transições suaves com efeito de pixelização.
 - Trilha sonora para o menu, as áreas comuns e cada chefe.

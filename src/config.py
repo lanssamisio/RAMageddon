@@ -67,16 +67,16 @@ JOGADOR_VIDAS = 3
 JOGADOR_INVULNERAVEL = 1.2   # s sem levar dano depois de ser atingido
 JOGADOR_RECUO = 320          # px/s do empurrão ao ser atingido
 JOGADOR_RECUO_TEMPO = 0.14   # s de empurrão (sem controle)
-ESPADA_DANO = 5
+ESPADA_DANO = 50
 
 # Arma de projéteis ganha ao derrotar o chefe (mouse).
 ARMA_TIRO_VELOCIDADE = 430   # px/s
-ARMA_TIRO_DANO = 1
+ARMA_TIRO_DANO = 2
 ARMA_TIRO_TAMANHO = 24
 ARMA_TIRO_COOLDOWN = 0.25    # s entre tiros
 
 # --- Inimigos comuns ---
-CHANCE_POCAO = 0.5  ##H: Chance de um inimigo comum derrubar uma poção.
+CHANCE_POCAO = 0.3  ##H: Chance de um inimigo comum derrubar uma poção.
 
 ##H: Configuração da spritesheet da poção comum.
 POCAO_COLUNAS = 4
@@ -152,6 +152,13 @@ BOSS2_TEMPO_SURGIR = 0.40
 BOSS2_TEMPO_PARADO = {1: 2.2, 2: 1.7, 3: 1.2}
 BOSS2_TEMPO_ATIRAR = 0.90
 BOSS2_TEMPO_CORPO = 0.80
+#NEW: Quantidade de memórias que o chefe final deixa na arena.
+BOSS2_MEMORIAS = 8
+#NEW: Grade e animação da spritesheet das memórias.
+MEMORIA_COLUNAS = 4
+MEMORIA_LINHAS = 3
+MEMORIA_ESCALA = (80, 80)
+MEMORIA_QUADROS_POR_SEGUNDO = 8
 #NEW: Parâmetros do ataque orbital e limites de vida que disparam as invocações.
 BOSS2_TEMPO_ORBITAR = {1: 1.6, 2: 1.8, 3: 2.0}
 BOSS2_VEL_CORPO = 420

@@ -47,7 +47,7 @@ class Inimigo:
 
     eh_boss = False
     TAMANHO = 24
-    VIDA = 1
+    VIDA = 10
     VELOCIDADE = 100
     FORCA_RECUO = 260           # empurrão ao levar golpe (px/s)
     TEMPO_RECUO = 0.12

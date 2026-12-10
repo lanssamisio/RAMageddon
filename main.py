@@ -3,22 +3,32 @@
 import pygame
 
 from src.audio import tocar_musica
-from src.carregador import PASTA
+from src.carregador import PASTA, carregar_spritesheet
 from src.config import (
     ALTURA,
+    CHAVE_COLUNAS,
+    CHAVE_LINHAS,
     DT_MAXIMO,
+    ESPADA_COLUNAS,
+    ESPADA_LINHAS,
     FPS,
     JOGADOR_VIDAS,
     LARGURA,
+    MEMORIA_COLUNAS,
+    MEMORIA_ESCALA,
+    MEMORIA_LINHAS,
     MUSICA_BOSS,
     MUSICA_BOSS2,
     MUSICA_INTRO,
     MUSICA_PADRAO,
+    POCAO_COLUNAS,
+    POCAO_LINHAS,
     TILE,
 )
 from src.debug import Debug
 from src.jogador import Jogador
 from src.salas import criar_salas
+from src.sprites import fatiar_spritesheet
 from src.transicao import Transicao
 
 TECLA_ENTRAR_PORTAL = pygame.K_e
@@ -26,29 +36,92 @@ TECLA_ENTRAR_PORTAL = pygame.K_e
 
 def desenhar_texto(superficie, fonte, texto, centro_x, y, cor=(255, 255, 255)):
     """Desenha texto centralizado com uma sombra simples para legibilidade."""
-    sombra = fonte.render(texto, True, (0, 0, 0))
-    imagem = fonte.render(texto, True, cor)
+    sombra = fonte.render(texto, False, (0, 0, 0))
+    imagem = fonte.render(texto, False, cor)
     x = centro_x - imagem.get_width() // 2
     superficie.blit(sombra, (x + 2, y + 2))
     superficie.blit(imagem, (x, y))
 
 
-##H: O HUD mostra o estado de cada categoria do inventário.
-def desenhar_coletaveis(superficie, fonte, jogador):
-    inventario = jogador.inventario
-    linhas = (
-        f"Espada: {int(inventario['espada'] > 0)}/1",
-        f"Chave de fenda: {int(inventario['chave'] > 0)}/1",
-        f"Arma: {int(inventario['arma'] > 0)}/1",
-        f"Poções: {inventario['pocao']}/3",
-    )
-    altura_linha = fonte.get_linesize()
-    y = ALTURA - 10 - altura_linha * len(linhas)
+#NEW: Carrega ícones dos spritesheets para os slots do HUD.
+def carregar_icone(nome, colunas=1, linhas=1):
+    """Carrega o primeiro quadro de uma imagem de item para o HUD."""
+    folha = pygame.image.load(str(PASTA / nome)).convert_alpha()
+    quadro = fatiar_spritesheet(folha, colunas, linhas)[0]
+    return pygame.transform.scale(quadro, (50, 50))
 
-    for linha in linhas:
-        imagem = fonte.render(linha, True, (255, 255, 255))
-        superficie.blit(imagem, (10, y))
-        y += altura_linha
+
+#NEW: Desenha slot de inventário com ícones apagados ou ativos.
+def desenhar_slot(superficie, x, y, itens):
+    """Desenha um slot com itens ativos ou apagados conforme o inventário."""
+    tamanho = 72
+    painel = pygame.Surface((tamanho, tamanho), pygame.SRCALPHA)
+    painel.fill((0, 0, 10, 205))
+    superficie.blit(painel, (x, y))
+    ativos = any(tem for _, tem in itens)
+    borda = (140, 240, 255) if ativos else (110, 110, 120)
+
+    for indice, (icone, tem) in enumerate(itens):
+        if len(itens) == 1:
+            imagem = pygame.transform.scale(icone, (50, 50))
+            posicao = (x + 11, y + 11)
+        else:
+            imagem = pygame.transform.scale(icone, (32, 50))
+            posicao = (x + 4 + indice * 34, y + 11)
+        if not tem:
+            imagem.set_alpha(50)
+        superficie.blit(imagem, posicao)
+
+    pygame.draw.rect(superficie, borda, (x, y, tamanho, tamanho), 2)
+
+
+def desenhar_coletaveis(superficie, fonte, jogador, icones):
+    #NEW: Exibe equipamentos, chave e poções em três slots com ícones maiores.
+    inventario = jogador.inventario
+    x, y, intervalo = 12, ALTURA - 84, 80
+    desenhar_slot(
+        superficie,
+        x,
+        y,
+        (
+            (icones["espada"], inventario["espada"] > 0),
+            (icones["arma"], inventario["arma"] > 0),
+        ),
+    )
+    desenhar_slot(
+        superficie,
+        x + intervalo,
+        y,
+        ((icones["chave"], inventario["chave"] > 0),),
+    )
+    desenhar_slot(
+        superficie,
+        x + intervalo * 2,
+        y,
+        ((icones["pocao"], inventario["pocao"] > 0),),
+    )
+    quantidade = fonte.render(str(inventario["pocao"]), False, (255, 255, 255))
+    caixa = pygame.Surface(
+        (max(26, quantidade.get_width() + 10), quantidade.get_height() + 6),
+        pygame.SRCALPHA,
+    )
+    caixa.fill((0, 0, 0, 195))
+    posicao = (x + intervalo * 3, y + 8)
+    superficie.blit(caixa, posicao)
+    superficie.blit(quantidade, (posicao[0] + 5, posicao[1] + 3))
+
+
+#NEW: Exibe mensagens sobre um painel escuro semitransparente.
+def desenhar_caixa_mensagem(superficie, fonte, texto, y, cor=(255, 255, 255)):
+    """Desenha uma mensagem em painel escuro semitransparente."""
+    imagem = fonte.render(texto, False, cor)
+    largura = min(imagem.get_width() + 24, LARGURA - 24)
+    altura = imagem.get_height() + 16
+    x = (LARGURA - largura) // 2
+    painel = pygame.Surface((largura, altura), pygame.SRCALPHA)
+    painel.fill((0, 0, 0, 175))
+    superficie.blit(painel, (x, y))
+    superficie.blit(imagem, (x + 12, y + 8))
 
 
 def desenhar_acoes_menu(superficie, fonte):
@@ -86,7 +159,7 @@ def desenhar_vidas(superficie, coracao, coracao_perdido, vidas):
     x_inicial = int(superficie.get_width() * 0.9) - 50
     for indice in range(JOGADOR_VIDAS):
         imagem = coracao if indice < vidas else coracao_perdido
-        superficie.blit(imagem, (x_inicial + 40 * indice, 75))
+        superficie.blit(imagem, (x_inicial + 32 * indice, 75))
 
 
 def desenhar_barra_boss(superficie, fonte, sala):
@@ -122,12 +195,29 @@ def main():
     # --- Inicialização ---
     pygame.init()
     tela = pygame.display.set_mode((LARGURA, ALTURA))
+    #NEW: Pré-carrega os quadros antes da luta para evitar travada ao derrotar o chefe.
+    carregar_spritesheet(
+        "ramm.png",
+        MEMORIA_COLUNAS,
+        MEMORIA_LINHAS,
+        MEMORIA_ESCALA,
+    )
     tocar_musica(MUSICA_INTRO)
     pygame.display.set_caption("RAMargedom")
     relogio = pygame.time.Clock()
     fonte = pygame.font.Font(None, 28)
-    fonte_grande = pygame.font.Font(None, 36)
-    tamanho_coracao = (30, 27)
+    #NEW: Fonte pixelada e ícones locais usados no HUD.
+    fonte_hud = pygame.font.Font(
+        str(PASTA.parent / "fonts" / "PressStart2P-Regular.ttf"),
+        12,
+    )
+    icones = {
+        "espada": carregar_icone("espada.png", ESPADA_COLUNAS, ESPADA_LINHAS),
+        "arma": carregar_icone("sprite_arma.png"),
+        "chave": carregar_icone("chave.png", CHAVE_COLUNAS, CHAVE_LINHAS),
+        "pocao": carregar_icone("pocao_cura.png", POCAO_COLUNAS, POCAO_LINHAS),
+    }
+    tamanho_coracao = (24, 22)
     coracao = pygame.transform.scale(
         pygame.image.load(str(PASTA / "coracao.png")).convert_alpha(),
         tamanho_coracao,
@@ -166,6 +256,8 @@ def main():
 
     mensagem = ""
     timer_mensagem = 0.0
+    timer_nome_sala = 2.0
+    timer_dica = 3.0 if sala.dica else 0.0
 
     rodando = True
 
@@ -275,6 +367,9 @@ def main():
                 # No pico da pixelização a troca de sala não é visível.
                 sala = salas[transicao.sala_destino]
                 jogador.posicionar_na_entrada(sala)
+                #NEW: Mostra o nome e a dica da sala apenas por alguns segundos.
+                timer_nome_sala = 2.0
+                timer_dica = 3.0 if sala.dica and not sala.limpa else 0.0
                 if sala.id == 4:
                     tocar_musica(MUSICA_BOSS2)
                 elif sala.boss:
@@ -284,36 +379,62 @@ def main():
 
         if timer_mensagem > 0:
             timer_mensagem -= dt
+        if not transicao.ativa:
+            if timer_nome_sala > 0:
+                timer_nome_sala -= dt
+            if timer_dica > 0:
+                timer_dica -= dt
 
         # --- 3. RENDERIZAÇÃO ---
         # Desenha sala, jogador, debug e HUD nessa ordem.
         sala.desenhar(canvas)
         jogador.desenhar(canvas)
         debug.desenhar(canvas, fonte, jogador, sala, relogio, dt, transicao)
-        desenhar_coletaveis(canvas, fonte, jogador)
-        canvas.blit(fonte.render(sala.nome, True, (255, 255, 255)), (10, 8))
-        ##H: O aviso da arma acompanha o inventário.
-        if jogador.inventario["arma"] > 0:
-            arma = fonte.render("Arma: orbe (mouse)", True, (120, 220, 255))
-            canvas.blit(arma, (10, 30))
+        desenhar_coletaveis(canvas, fonte_hud, jogador, icones)
+        if timer_nome_sala > 0:
+            #NEW: O nome da sala aparece em um painel e some após a entrada.
+            desenhar_caixa_mensagem(
+                canvas, fonte_hud, sala.nome, 8, (255, 235, 120)
+            )
         desenhar_vidas(canvas, coracao, coracao_perdido, jogador.vidas)
-        desenhar_barra_boss(canvas, fonte, sala)
+        desenhar_barra_boss(canvas, fonte_hud, sala)
 
-        ##H: A dica inicial consulta a espada no inventário.
-        if sala.id == 1 and jogador.inventario["espada"] == 0:
-            desenhar_texto(canvas, fonte_grande, "Pegue a espada no pedestal", LARGURA // 2, ALTURA - 90)
-        elif sala.dica and not sala.limpa and timer_mensagem <= 0:
-            desenhar_texto(canvas, fonte, sala.dica, LARGURA // 2, ALTURA - 90)
         if timer_mensagem > 0:
-            desenhar_texto(canvas, fonte_grande, mensagem, LARGURA // 2, ALTURA - 90, (255, 235, 120))
+            desenhar_caixa_mensagem(
+                canvas, fonte_hud, mensagem, ALTURA - 96, (255, 235, 120)
+            )
+        else:
+            pedestal = next(
+                (
+                    item
+                    for item in sala.itens
+                    if item.tipo == "espada" and not item.coletado
+                ),
+                None,
+            )
+            perto_do_pedestal = bool(
+                pedestal
+                and jogador.rect.colliderect(pedestal.rect.inflate(120, 120))
+            )
+            if perto_do_pedestal:
+                #NEW: A dica do pedestal só aparece quando o jogador se aproxima.
+                desenhar_caixa_mensagem(
+                    canvas,
+                    fonte_hud,
+                    "Pegue a espada no pedestal",
+                    ALTURA - 96,
+                )
+            elif sala.dica and not sala.limpa and timer_dica > 0:
+                desenhar_caixa_mensagem(
+                    canvas, fonte_hud, sala.dica, ALTURA - 96
+                )
 
         if not transicao.ativa and portal_ao_alcance(sala, jogador):
-            desenhar_texto(
+            desenhar_caixa_mensagem(
                 canvas,
-                fonte,
+                fonte_hud,
                 "Pressione E para entrar no portal",
-                LARGURA // 2,
-                ALTURA - 120,
+                ALTURA - 140,
                 (170, 230, 255),
             )
 

@@ -10,6 +10,7 @@ from pathlib import Path
 import pygame
 
 from .config import ESCALA
+from .sprites import fatiar_spritesheet
 
 # __file__ está dentro de src/, então parent.parent é a raiz do projeto.
 RAIZ = Path(__file__).resolve().parent.parent
@@ -17,6 +18,24 @@ PASTA = RAIZ / "assets" / "images"
 
 # Cache: cada imagem é lida uma vez e reaproveitada nos frames seguintes.
 _cache_quadros = {}
+_cache_spritesheets = {}
+
+
+#NEW: Compartilha os quadros escalados de spritesheets com grade uniforme.
+def carregar_spritesheet(nome, colunas, linhas, escala, raiz_projeto=None):
+    """Carrega e cacheia os quadros de uma spritesheet em assets/images."""
+    raiz = Path(raiz_projeto).resolve() if raiz_projeto else RAIZ
+    caminho = raiz / "assets" / "images" / nome
+    chave = (caminho.resolve(), colunas, linhas, tuple(escala))
+    if chave not in _cache_spritesheets:
+        folha = pygame.image.load(str(caminho))
+        if pygame.display.get_surface() is not None:
+            folha = folha.convert_alpha()
+        _cache_spritesheets[chave] = [
+            pygame.transform.scale(quadro, escala)
+            for quadro in fatiar_spritesheet(folha, colunas, linhas)
+        ]
+    return _cache_spritesheets[chave]
 
 
 def ler_coordenadas(caminho):

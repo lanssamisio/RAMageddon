@@ -8,9 +8,11 @@ import pygame
 
 from .boss import Boss
 from .boss2 import Boss2
+from .carregador import carregar_spritesheet
 from .config import (
     ALTURA,
     ARMA_TIRO_DANO,
+    BOSS2_MEMORIAS,
     CHANCE_POCAO,
     CHAVE_COLUNAS,
     CHAVE_ESCALA,
@@ -33,6 +35,10 @@ from .config import (
     JOGADOR_VIDAS,
     LARGURA,
     LINHAS,
+    MEMORIA_COLUNAS,
+    MEMORIA_ESCALA,
+    MEMORIA_LINHAS,
+    MEMORIA_QUADROS_POR_SEGUNDO,
     POCAO_COLUNAS,
     POCAO_ESCALA,
     POCAO_LINHAS,
@@ -171,6 +177,8 @@ class Item:
         self.frames_cura_tudo = []
         self.frames_chave = []
         self.imagem_arma = None
+        #NEW: Guarda os quadros animados da spritesheet da memória.
+        self.frames_memoria = []
 
         if tipo == "espada":
             raiz = Path(raiz_projeto) if raiz_projeto else Path(__file__).resolve().parent.parent
@@ -187,6 +195,16 @@ class Item:
 
             imagem = pygame.image.load(str(caminho)).convert_alpha()
             self.imagem_arma = pygame.transform.scale(imagem, (48, 48))
+
+        #NEW: Carrega a imagem das memórias coletáveis do chefe final.
+        if tipo == "memoria":
+            self.frames_memoria = carregar_spritesheet(
+                "ramm.png",
+                MEMORIA_COLUNAS,
+                MEMORIA_LINHAS,
+                MEMORIA_ESCALA,
+                raiz_projeto,
+            )
 
         if tipo == "pocao":
             raiz = Path(raiz_projeto) if raiz_projeto else Path(__file__).resolve().parent.parent
@@ -262,6 +280,14 @@ class Item:
             )
 
             superficie.blit(self.imagem_arma, posicao)
+
+        #NEW: Desenha a memória no chão da arena.
+        elif self.tipo == "memoria":
+            indice = (
+                pygame.time.get_ticks() * MEMORIA_QUADROS_POR_SEGUNDO // 1000
+            ) % len(self.frames_memoria)
+            quadro = self.frames_memoria[indice]
+            superficie.blit(quadro, quadro.get_rect(center=self.rect.center))
 
         ##H: A poção cura-tudo usa animação e arte próprias.
         elif self.tipo == "cura_tudo":
@@ -633,9 +659,26 @@ class Sala:
                         self.drops.append(
                             Item("chave", x, y + 32, COLETAVEL_TAMANHO)
                         )
+                        #NEW: Espalha memórias pela arena ao derrotar o chefe final.
+                        area = self.area_jogavel
+                        margem = 24
+                        for _ in range(BOSS2_MEMORIAS):
+                            memoria_x = random.randint(
+                                area.left + margem, area.right - margem
+                            )
+                            memoria_y = random.randint(
+                                area.top + margem, area.bottom - margem
+                            )
+                            self.drops.append(
+                                Item(
+                                    "memoria",
+                                    memoria_x,
+                                    memoria_y,
+                                    COLETAVEL_TAMANHO,
+                                )
+                            )
                         aviso = (
-                            "Chefe derrotado! Pegue a poção cura-tudo "
-                            "e a chave de fenda."
+                            "Chefe derrotado! Pegue a os drops!"
                         )
                     else:
                         self.drops.append(
@@ -682,6 +725,10 @@ class Sala:
                 drop.coletado = True
                 jogador.adicionar_item("chave")
                 aviso = "Voce pegou a chave de fenda do ultimo chefe!"
+            elif drop.tipo == "memoria":
+                #NEW: Remove a memória quando o jogador a coleta.
+                drop.coletado = True
+                aviso = "Memória recuperada!"
         self.drops = [d for d in self.drops if not d.coletado]
 
         # Limpou a sala: o portal abre quando não falta recompensa no chão.
