@@ -228,7 +228,7 @@ if self.estado == "saindo":
 
 ## Desafios, erros e aprendizados
 
->**Dificuldades com o GitHub:** A colaboração eficaz no GitHub é crucial para o desenvolvimento de software em equipe. No entanto, membros da equipe não estavam familiarizados com essa plataforma e tiveram dificuldade para utilizá-la adequadamente. Isso levou a dificuldades na coordenação do trabalho.
+>**Dificuldades com o GitHub:** A colaboração no GitHub é crucial para o desenvolvimento de um projeto em equipe. Cntudo, não estavamos familiarizados com a plataforma e tivemos dificuldade para utilizá-la adequadamente. Isso levou a dificuldades na coordenação do trabalho.
 
 ### Desafios técnicos
 
@@ -260,32 +260,20 @@ if self.estado == "saindo":
 
 ## Divisão de tarefas
 
-> Preencha esta tabela com os nomes e responsabilidades efetivas de cada integrante.
 
 | Integrante | Responsabilidades |
 | :--- | :--- |
-| **[@lanssamisio](https://github.com/lanssamisio)** | Estrutura geral do projeto e integração das partes; responsável por detalhar ao final as funcionalidades implementadas. |
-| **[@Maplely](https://github.com/Maplely)** | Desenvolvimento e apoio às funcionalidades do jogo; responsável por detalhar ao final os módulos implementados. Code Reviwer |
-| **[@hrrymnz](https://github.com/hrrymnz)** | Desenvolvimento e apoio às funcionalidades do jogo; responsável pelo relatório. Code Reviwer|
-
-Pode-se organizar a divisão por módulos, por exemplo:
-
-| Área | Possível responsável | Principais entregas |
-| :--- | :--- | :--- |
-| Arquitetura e loop principal | [Nome do integrante] | Inicialização, integração dos módulos e gerenciamento de estados. |
-| Jogador e controles | [Nome do integrante] | Movimento, animações, colisões e ataque. |
-| Salas e mapa | [Nome do integrante] | Configuração das salas, paredes, portais e itens. |
-| Interface e assets | [Nome do integrante] | Sprites, fundo, portal e apresentação visual. |
-| Transições e depuração | [Nome do integrante] | Pixelização, troca de salas e ferramentas de F1 a F6. |
-| Documentação e testes | [Nome do integrante] | README, revisão do código e testes de execução. |
+| **[Heitor](https://github.com/lanssamisio) [hcs5]** | Estrutura geral do projeto e integração das partes; responsável por detalhar ao final as funcionalidades implementadas. |
+| **[Herta ](https://github.com/Maplely) [hmmc]** | Desenvolvimento e apoio às funcionalidades do jogo; responsável por detalhar ao final os módulos implementados. Code Reviwer |
+| **[Vitória](https://github.com/hrrymnz) [cvbm]** | Desenvolvimento e apoio às funcionalidades do jogo; responsável pelo relatório. Code Reviwer|
 
 ## Equipe
 
 | GitHub |
 | :--- |
-| [@lanssamisio](https://github.com/lanssamisio) |
-| [@Maplely](https://github.com/Maplely) |
-| [@hrrymnz](https://github.com/hrrymnz) |
+| [ Heitor do Carmo Souza <hcs5>](https://github.com/lanssamisio) |
+| [Herta Maplely Medeiros de Carvalho <hmmc>](https://github.com/Maplely) |
+| [Camilla Vitória Batista Muniz](https://github.com/hrrymnz) |
 
 ---
 
