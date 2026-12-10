@@ -1,4 +1,3 @@
-
 """Projéteis do chefe e da arma de tiro do jogador."""
 
 import math
@@ -10,10 +9,14 @@ from .config import ALTURA, ARMA_TIRO_TAMANHO, LARGURA
 
 
 class Projetil:
-    """Quadrado de energia em linha reta. Some ao bater na parede ou na espada."""
+    """Bola de fogo animada lançada pelo Boss 1."""
 
     TAMANHO = 12
     COR = (255, 150, 30)
+
+    IMAGEM_TAMANHO = 128
+    TEMPO_QUADRO = 0.12
+    quadros = None
 
     def __init__(self, centro, direcao, velocidade):
         self.posicao = pygame.Vector2(centro)
@@ -21,6 +24,35 @@ class Projetil:
         self.rect = pygame.Rect(0, 0, self.TAMANHO, self.TAMANHO)
         self.rect.center = (round(self.posicao.x), round(self.posicao.y))
         self.vivo = True
+
+        self.quadro_atual = 0
+        self.tempo_animacao = 0
+
+    @classmethod
+    def obter_quadros(cls):
+        if Projetil.quadros is None:
+            raiz = Path(__file__).resolve().parent.parent
+            caminho = raiz / "assets" / "images" / "tiro_boss1.png"
+
+            spritesheet = pygame.image.load(
+                str(caminho)
+            ).convert_alpha()
+
+            Projetil.quadros = []
+
+            for linha in range(2):
+                for coluna in range(2):
+                    area = pygame.Rect(
+                        coluna * 128,
+                        linha * 128,
+                        128,
+                        128
+                    )
+
+                    quadro = spritesheet.subsurface(area).copy()
+                    Projetil.quadros.append(quadro)
+
+        return Projetil.quadros
 
     def atualizar(self, dt, sala):
         self.posicao += self.velocidade * dt
@@ -37,8 +69,17 @@ class Projetil:
         ):
             self.vivo = False
 
+        self.tempo_animacao += dt
+
+        while self.tempo_animacao >= self.TEMPO_QUADRO:
+            self.tempo_animacao -= self.TEMPO_QUADRO
+            self.quadro_atual = (self.quadro_atual + 1) % 4
+
     def desenhar(self, superficie):
-        pygame.draw.rect(superficie, self.COR, self.rect)
+        quadros = self.obter_quadros()
+        imagem = quadros[self.quadro_atual]
+        posicao = imagem.get_rect(center=self.rect.center)
+        superficie.blit(imagem, posicao)
 
 
 class TiroJogador(Projetil):
