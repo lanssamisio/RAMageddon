@@ -92,6 +92,10 @@ class Inimigo:
         """Se encostar no jogador agora, causa dano?"""
         return self.vivo
 
+    def hitbox_ataque(self):
+        """Área extra de um golpe ativo, ou None para inimigos sem golpe."""
+        return
+
     # --- Combate ---
     def levar_dano(self, dano, origem):
         """Devolve True se o golpe valeu. `origem` é o ponto de onde veio."""

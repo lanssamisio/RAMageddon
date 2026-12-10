@@ -87,6 +87,7 @@ class Jogador:
         #NEW: Itens coletáveis e poções ficam registrados no inventário.
         self.inventario = {
             "espada": 0,
+            "chave": 0,
             "arma": 0,
             "pocao": 0,
         }
@@ -236,18 +237,37 @@ class Jogador:
     def curar(self, quantidade=1):
         self.vidas = min(JOGADOR_VIDAS, self.vidas + quantidade)
 
-    def renascer(self):
-        """Depois de perder todas as vidas: vida cheia, no centro, com folga."""
+    def renascer(self, sala=None):
+        """Depois de perder todas as vidas: vida cheia, na entrada, com folga."""
         self.vidas = JOGADOR_VIDAS
         self.timer_recuo = 0.0
         self.atacando = False
-        self.posicionar_na_entrada()
+        self.posicionar_na_entrada(sala)
         self.invulneravel = 2.0
 
-    def posicionar_na_entrada(self):
-        """Coloca o jogador no centro da sala de destino."""
-        self.posicao.x = LARGURA // 2 - self.TAMANHO // 2
-        self.posicao.y = ALTURA // 2 - self.TAMANHO // 2
+    def posicionar_na_entrada(self, sala=None):
+        """Coloca o jogador logo abaixo do portal da sala de destino."""
+        portal = sala.portal if sala else None
+
+        if portal:
+            self.posicao.x = portal.rect.centerx - self.TAMANHO // 2
+            self.posicao.y = portal.rect.bottom + 8
+            if sala:
+                area = sala.area_jogavel
+                if self.posicao.y + self.TAMANHO > area.bottom:
+                    self.posicao.y = portal.rect.top - self.TAMANHO - 8
+                self.posicao.x = max(
+                    area.left,
+                    min(area.right - self.TAMANHO, self.posicao.x),
+                )
+                self.posicao.y = max(
+                    area.top,
+                    min(area.bottom - self.TAMANHO, self.posicao.y),
+                )
+        else:
+            self.posicao.x = LARGURA // 2 - self.TAMANHO // 2
+            self.posicao.y = ALTURA // 2 - self.TAMANHO // 2
+
         self.rect.topleft = (round(self.posicao.x), round(self.posicao.y))
         # Folga ao entrar numa sala, para os inimigos não pegarem de surpresa.
         self.invulneravel = max(self.invulneravel, 1.0)

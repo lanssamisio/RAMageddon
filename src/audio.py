@@ -11,7 +11,7 @@ AUDIO_DIR = ROOT_DIR / "assets" / "audio"
 _musica_atual = None
 
 
-def tocar_musica(nome_arquivo, volume=0.3):
+def tocar_musica(nome_arquivo, volume=0.2):
     """Carrega e toca uma música em loop infinito, sem reiniciar a mesma faixa."""
     global _musica_atual
     if _musica_atual == nome_arquivo:

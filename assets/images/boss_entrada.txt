@@ -1,6 +1,0 @@
-entrada_boss1,0,0,128,128
-entrada_boss2,0,129,128,128
-entrada_boss3,129,0,128,128
-entrada_boss4,129,129,128,128
-entrada_boss5,0,258,128,128
-entrada_boss6,129,258,128,128

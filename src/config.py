@@ -31,6 +31,15 @@ ESPADA_LINHAS = 3
 ESPADA_ESCALA = (96, 72)
 ESPADA_QUADROS_POR_SEGUNDO = 10
 
+# Chave de fenda: spritesheet 4x3 com a animação em loop.
+CHAVE_COLUNAS = 4
+CHAVE_LINHAS = 3
+CHAVE_ESCALA = (48, 43)
+CHAVE_QUADROS_POR_SEGUNDO = 12
+
+# Área de coleta dos drops no chão.
+COLETAVEL_TAMANHO = 30
+
 # Golpe da espada: 12 quadros em sequência, usados durante DURACAO_ATAQUE.
 GOLPE_COLUNAS = 4
 GOLPE_LINHAS = 3
@@ -47,6 +56,7 @@ DURACAO_TRANSICAO = 0.45  # segundos para pixelar e para voltar ao normal
 # F1 liga/desliga; F2 colisão; F3 grade; F4 entidades; F5 info;
 # F6 invoca o portal na frente do jogador.
 
+MUSICA_INTRO = "intro.mp3"
 MUSICA_PADRAO = "1_come_to.mp3"
 MUSICA_BOSS = "2_boss1.mp3"
 MUSICA_BOSS2 = "3_boss2.mp3"
@@ -69,15 +79,15 @@ ARMA_TIRO_COOLDOWN = 0.25    # s entre tiros
 CHANCE_POCAO = 0.9  #NEW: Chance de um inimigo comum derrubar uma poção.
 
 #NEW: Configuração da spritesheet da poção comum.
-POCAO_COLUNAS = 2
+POCAO_COLUNAS = 4
 POCAO_LINHAS = 3
-POCAO_ESCALA = (24, 24)
+POCAO_ESCALA = (48, 43)
 POCAO_QUADROS_POR_SEGUNDO = 8
 
 #NEW: Configuração da spritesheet da poção cura-tudo.
-CURATUDO_COLUNAS = 2
+CURATUDO_COLUNAS = 4
 CURATUDO_LINHAS = 3
-CURATUDO_ESCALA = (24, 24)
+CURATUDO_ESCALA = (48, 43)
 CURATUDO_QUADROS_POR_SEGUNDO = 8
 
 # Spritesheets 4x3 dos inimigos: 12 quadros, lidos da esquerda para a direita.
@@ -96,10 +106,15 @@ DRONE_QUADROS_POR_SEGUNDO = 12
 # mexa primeiro em BOSS_VIDA e nas durações de "exausto" (a janela de ataque).
 BOSS_VIDA = 90               # divisível por 3 (3 fases de vida igual)
 BOSS_TAMANHO = 56
+BOSS_SPRITESHEET = "sprite_boss1.png"
+BOSS_SPRITE_COLUNAS = 4
+BOSS_SPRITE_LINHAS = 3
+BOSS_SPRITE_ESCALA = (128, 114)
 BOSS_TEMPO_INVULNERAVEL = 0.55  # s entre golpes que o boss aceita (impede spam)
 BOSS_TEMPO_ENTRADA = 2.0        # s de apresentação, sem dano
 BOSS_TEMPO_TRANSICAO = 3.0      # s invulnerável ao mudar de fase
 BOSS_TEMPO_EXAUSTO = {1: 2.0, 2: 1.6, 3: 1.2}  # s parado e vulnerável depois da investida
+BOSS_TEMPO_FADE_MORTE = 0.6   # s de fade out ao morrer
 BOSS_VEL_PERSEGUIR = {1: 70, 2: 95, 3: 120}      # px/s
 BOSS_VEL_INVESTIDA = {1: 380, 2: 430, 3: 480}    # px/s
 BOSS_TIROS_POR_LEQUE = {2: 3, 3: 5}              # tiros por leque
@@ -122,6 +137,11 @@ BOSS_PADROES = {
 # --- Boss 2---
 BOSS2_VIDA = 90
 BOSS2_TAMANHO = 56
+BOSS2_SPRITESHEET = "boss2.png"
+BOSS2_SPRITE_COLUNAS = 4
+BOSS2_SPRITE_LINHAS = 4
+BOSS2_SPRITE_ESCALA = (96, 144)
+BOSS2_QUADRO_IDLE = 0.20
 BOSS2_TEMPO_INVULNERAVEL = 0.55
 BOSS2_TEMPO_ENTRADA = 2.0
 BOSS2_TEMPO_TRANSICAO = 3.0
@@ -130,18 +150,49 @@ BOSS2_TEMPO_SUMIR = 0.40
 BOSS2_TEMPO_OCULTO = {1: 0.60, 2: 0.45, 3: 0.35}
 BOSS2_TEMPO_SURGIR = 0.40
 BOSS2_TEMPO_PARADO = {1: 2.2, 2: 1.7, 3: 1.2}
-
-BOSS2_DIST_MIN_JOGADOR = 160
-BOSS2_DIST_MIN_ANTERIOR = 140
-BOSS2_TENTATIVAS_TELEPORTE = 30
-BOSS2_MOSTRAR_MARCA = True
+BOSS2_TEMPO_ATIRAR = 0.90
+BOSS2_TEMPO_CORPO = 0.80
+BOSS2_VEL_CORPO = 420
+BOSS2_VEL_PROJETIL = {1: 210, 2: 240, 3: 270}
+BOSS2_DIST_ALVO = 90
+BOSS2_TEMPO_FADE_MORTE = 1.2
 
 BOSS2_PADROES = {
-    fase: [
+    1: [
         ("sumir", BOSS2_TEMPO_SUMIR),
-        ("oculto", BOSS2_TEMPO_OCULTO[fase]),
+        ("oculto", BOSS2_TEMPO_OCULTO[1]),
         ("surgir", BOSS2_TEMPO_SURGIR),
-        ("parado", BOSS2_TEMPO_PARADO[fase]),
-    ]
-    for fase in (1, 2, 3)
+        ("parado", BOSS2_TEMPO_PARADO[1]),
+        ("atirar", BOSS2_TEMPO_ATIRAR),
+        ("parado", BOSS2_TEMPO_PARADO[1] * 0.5),
+    ],
+    2: [
+        ("sumir", BOSS2_TEMPO_SUMIR),
+        ("oculto", BOSS2_TEMPO_OCULTO[2]),
+        ("surgir", BOSS2_TEMPO_SURGIR),
+        ("parado", BOSS2_TEMPO_PARADO[2]),
+        ("atirar", BOSS2_TEMPO_ATIRAR),
+        ("parado", BOSS2_TEMPO_PARADO[2] * 0.5),
+        ("corpo_a_corpo", BOSS2_TEMPO_CORPO),
+        ("parado", BOSS2_TEMPO_PARADO[2] * 0.5),
+    ],
+    3: [
+        ("sumir", BOSS2_TEMPO_SUMIR),
+        ("oculto", BOSS2_TEMPO_OCULTO[3]),
+        ("surgir", BOSS2_TEMPO_SURGIR),
+        ("parado", BOSS2_TEMPO_PARADO[3]),
+        ("atirar", BOSS2_TEMPO_ATIRAR),
+        ("parado", BOSS2_TEMPO_PARADO[3] * 0.5),
+        ("corpo_a_corpo", BOSS2_TEMPO_CORPO),
+        ("parado", BOSS2_TEMPO_PARADO[3] * 0.5),
+        ("atirar", BOSS2_TEMPO_ATIRAR),
+        ("corpo_a_corpo", BOSS2_TEMPO_CORPO),
+    ],
 }
+
+# --- Princesa / jaula ---
+PRINCESA_SPRITESHEET = "princesa.png"
+PRINCESA_COLUNAS = 4
+PRINCESA_LINHAS = 3
+PRINCESA_ESCALA = (150, 133)
+PRINCESA_SEGUNDOS_POR_QUADRO = 0.14

@@ -11,9 +11,14 @@ import pygame
 from .config import (
     BOSS_LEQUE_GRAUS,
     BOSS_PADROES,
+    BOSS_SPRITE_COLUNAS,
+    BOSS_SPRITE_ESCALA,
+    BOSS_SPRITE_LINHAS,
+    BOSS_SPRITESHEET,
     BOSS_TAMANHO,
     BOSS_TEMPO_ENTRADA,
     BOSS_TEMPO_EXAUSTO,
+    BOSS_TEMPO_FADE_MORTE,
     BOSS_TEMPO_INVULNERAVEL,
     BOSS_TEMPO_TRANSICAO,
     BOSS_TIROS_POR_LEQUE,
@@ -25,7 +30,6 @@ from .config import (
 from .fisica import mover
 from .inimigos import Inimigo
 from .projeteis import Projetil
-from .carregador import carregar_quadros
 
 # Estados em que o boss NÃO machuca ao encostar (e dá para bater com calma).
 ESTADOS_SEGUROS = ("exausto", "transicao", "entrada")
@@ -40,6 +44,11 @@ class Boss(Inimigo):
     FORCA_RECUO = 0  # o boss não é empurrado pela espada
     TEMPO_INVULNERAVEL = BOSS_TEMPO_INVULNERAVEL
     COR = (175, 45, 75)
+
+    SPRITESHEET = BOSS_SPRITESHEET
+    COLUNAS = BOSS_SPRITE_COLUNAS
+    LINHAS = BOSS_SPRITE_LINHAS
+    ESCALA = BOSS_SPRITE_ESCALA
 
     def __init__(self, x, y, fase_inicial=1):
         super().__init__(x, y)
@@ -61,62 +70,53 @@ class Boss(Inimigo):
         self.estado = ""
         self.timer = 0.0
         
-        # Animação de entrada do Boss
-        self.quadros_entrada = carregar_quadros(
-            "boss_entrada", escalar=False
-        ) or []
-
+        # Sprites do boss: frames 0-3 perseguem, 4-5 avisam,
+        # 6-7 investem e 8-11 ficam atordoados.
+        self.quadros_entrada = self.frames[0:4]
         self.indice_entrada = 0
         self.timer_entrada = 0.0
         self.intervalo_entrada = 0.20
-        
-        # Animação de perseguição
-        self.quadros_perseguir = carregar_quadros("boss_perseguir", escalar=False) or []
+
+        self.quadros_perseguir = self.frames[0:4]
         self.indice_perseguir = 0
         self.timer_perseguir = 0.0
         self.intervalo_perseguir = 0.40
-        
-        # Animação de aviso
-        self.quadros_aviso = carregar_quadros("boss_aviso", escalar=False) or []
+
+        self.quadros_aviso = self.frames[4:6]
         self.indice_aviso = 0
         self.timer_aviso = 0.0
         self.intervalo_aviso = 0.20
 
-        # Animação de investida
-        self.quadros_investida = carregar_quadros("boss_investida", escalar=False) or []
+        self.quadros_investida = self.frames[6:8]
         self.indice_investida = 0
         self.timer_investida = 0.0
         self.intervalo_investida = 0.15
 
-        # Animação de atirar
-        self.quadros_atirar = carregar_quadros("boss_atirar", escalar=False) or []
+        self.quadros_atirar = self.frames[4:6]
         self.indice_atirar = 0
         self.timer_atirar = 0.0
         self.intervalo_atirar = 0.20
 
-        # Animação de exaustão
-        self.quadros_exausto = carregar_quadros("boss_exausto", escalar=False) or []
+        self.quadros_exausto = self.frames[8:12]
         self.indice_exausto = 0
         self.timer_exausto = 0.0
         self.intervalo_exausto = 0.20
 
-        # Animação de transição de fase
-        self.quadros_transicao = carregar_quadros("boss_transicao", escalar=False) or []
+        self.quadros_transicao = self.frames[8:12]
         self.indice_transicao = 0
         self.timer_transicao = 0.0
         self.intervalo_transicao = 0.20
 
-        # Animação de dano
-        self.quadros_dano = carregar_quadros("boss_dano", escalar=False) or []
+        self.quadros_dano = self.frames[8:10]
         self.indice_dano = 0
         self.timer_dano = 0.0
         self.intervalo_dano = 0.10
         self.dano_ativo = False
 
-        # Animação de morte
-        self.quadros_morte = carregar_quadros("boss_morte", escalar=False) or []
+        self.quadros_morte = self.frames[8:12]
         self.indice_morte = 0
         self.timer_morte = 0.0
+        self.tempo_morte_total = 0.0
         self.intervalo_morte = 0.15
         self.morte_ativa = False
         self.morte_concluida = False
@@ -183,10 +183,11 @@ class Boss(Inimigo):
             self.morte_concluida = False
             self.indice_morte = 0
             self.timer_morte = 0.0
+            self.tempo_morte_total = 0.0
             return True
 
         nova_fase = self._fase_por_vida()
-        if self.vivo and nova_fase > self.fase:
+        if nova_fase > self.fase:
             self.fase = nova_fase
             self.indice = -1
             self.coracao_pendente = True
@@ -232,6 +233,7 @@ class Boss(Inimigo):
                 return
 
             self.timer_morte += dt
+            self.tempo_morte_total += dt
 
             while self.timer_morte >= self.intervalo_morte:
                 self.timer_morte -= self.intervalo_morte
@@ -356,8 +358,13 @@ class Boss(Inimigo):
             return
 
         quadro = None
+        alpha = 255
         if self.morte_ativa and self.quadros_morte:
             quadro = self.quadros_morte[self.indice_morte]
+            progresso = min(1.0, self.tempo_morte_total / BOSS_TEMPO_FADE_MORTE)
+            alpha = max(0, round(255 * (1 - progresso)))
+            if alpha <= 0:
+                return
         elif self.dano_ativo and self.quadros_dano:
             quadro = self.quadros_dano[self.indice_dano]
 
@@ -378,8 +385,20 @@ class Boss(Inimigo):
             quadro = self.quadros_exausto[self.indice_exausto]
         elif self.estado == "transicao" and self.quadros_transicao:
             quadro = self.quadros_transicao[self.indice_transicao]
+
+        if quadro and self.estado in ("aviso", "investida"):
+            direcao = self.direcao_investida
+            if direcao.length_squared() == 0:
+                direcao = self.olhar
+            angulo = -math.degrees(math.atan2(direcao.y, direcao.x))
+            quadro = pygame.transform.rotate(quadro, angulo)
+
         if quadro:
+            if alpha < 255:
+                quadro.set_alpha(alpha)
             posicao = quadro.get_rect(center=self.rect.center)
             superficie.blit(quadro, posicao)
+            if alpha < 255:
+                quadro.set_alpha(255)
         else:
             super().desenhar(superficie)

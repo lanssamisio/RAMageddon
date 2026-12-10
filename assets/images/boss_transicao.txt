@@ -1,8 +1,0 @@
-boss_transicao1,0,0,128,128
-boss_transicao2,0,129,128,128
-boss_transicao3,129,0,128,128
-boss_transicao4,129,129,128,128
-boss_transicao5,0,258,128,128
-boss_transicao6,129,258,128,128
-boss_transicao7,258,0,128,128
-boss_transicao8,258,129,128,128

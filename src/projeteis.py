@@ -35,3 +35,10 @@ class TiroJogador(Projetil):
 
     TAMANHO = ARMA_TIRO_TAMANHO
     COR = (70, 210, 255)
+
+
+class ProjetilRoxo(Projetil):
+    """Energia roxa disparada pelo Boss 2."""
+
+    TAMANHO = 14
+    COR = (185, 95, 255)

@@ -1,8 +1,0 @@
-boss_morte1,0,0,128,128
-boss_morte2,0,129,128,128
-boss_morte3,129,0,128,128
-boss_morte4,129,129,128,128
-boss_morte5,0,258,128,128
-boss_morte6,129,258,128,128
-boss_morte7,258,0,128,128
-boss_morte8,258,129,128,128

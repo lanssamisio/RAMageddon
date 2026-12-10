@@ -12,6 +12,11 @@ from .config import (
     ALTURA,
     ARMA_TIRO_DANO,
     CHANCE_POCAO,
+    CHAVE_COLUNAS,
+    CHAVE_ESCALA,
+    CHAVE_LINHAS,
+    CHAVE_QUADROS_POR_SEGUNDO,
+    COLETAVEL_TAMANHO,
     COLUNAS,
     COR_PAREDE,
     CURATUDO_COLUNAS,
@@ -32,6 +37,11 @@ from .config import (
     POCAO_ESCALA,
     POCAO_LINHAS,
     POCAO_QUADROS_POR_SEGUNDO,
+    PRINCESA_COLUNAS,
+    PRINCESA_ESCALA,
+    PRINCESA_LINHAS,
+    PRINCESA_SEGUNDOS_POR_QUADRO,
+    PRINCESA_SPRITESHEET,
     TILE,
 )
 from .inimigos import Aranha, Drone, Inimigo
@@ -120,7 +130,9 @@ DADOS_SALAS = {
     5: {
         "nome": "Sala 5 - Princesa",
         "piso": (95, 75, 90),
-        # Volta para a sala 1.
+        "fundo": "assets/images/sala_princesa.png",
+        "jaula": {"pos": (LARGURA // 2, 180), "tamanho": (110, 130)},
+        # Volta para a sala 1; só abre quando a chave é usada na jaula.
         "portal": dados_portal(1),
     },
 }
@@ -157,6 +169,7 @@ class Item:
         self.frames_espada = []
         self.frames_pocao = []
         self.frames_cura_tudo = []
+        self.frames_chave = []
 
         if tipo == "espada":
             raiz = Path(raiz_projeto) if raiz_projeto else Path(__file__).resolve().parent.parent
@@ -169,17 +182,26 @@ class Item:
 
         if tipo == "pocao":
             raiz = Path(raiz_projeto) if raiz_projeto else Path(__file__).resolve().parent.parent
-            caminho = raiz / "assets" / "images" / "pocao_provisoria(1).png"
+            caminho = raiz / "assets" / "images" / "pocao_cura.png"
             folha = pygame.image.load(str(caminho)).convert_alpha()
             self.frames_pocao = [
                 pygame.transform.scale(quadro, POCAO_ESCALA)
                 for quadro in fatiar_spritesheet(folha, POCAO_COLUNAS, POCAO_LINHAS)
             ]
 
+        if tipo == "chave":
+            raiz = Path(raiz_projeto) if raiz_projeto else Path(__file__).resolve().parent.parent
+            caminho = raiz / "assets" / "images" / "chave.png"
+            folha = pygame.image.load(str(caminho)).convert_alpha()
+            self.frames_chave = [
+                pygame.transform.scale(quadro, CHAVE_ESCALA)
+                for quadro in fatiar_spritesheet(folha, CHAVE_COLUNAS, CHAVE_LINHAS)
+            ]
+
         #NEW: Carrega a spritesheet própria da poção que restaura toda a vida.
         if tipo == "cura_tudo":
             raiz = Path(raiz_projeto) if raiz_projeto else Path(__file__).resolve().parent.parent
-            caminho = raiz / "assets" / "images" / "curatudo.png"
+            caminho = raiz / "assets" / "images" / "pocao_curatudo.png"
             folha = pygame.image.load(str(caminho)).convert_alpha()
             self.frames_cura_tudo = [
                 pygame.transform.scale(quadro, CURATUDO_ESCALA)
@@ -217,6 +239,12 @@ class Item:
                 // 1000
             ) % len(self.frames_pocao)
             quadro = self.frames_pocao[indice]
+            superficie.blit(quadro, quadro.get_rect(center=self.rect.center))
+        elif self.tipo == "chave":
+            indice = (
+                pygame.time.get_ticks() * CHAVE_QUADROS_POR_SEGUNDO // 1000
+            ) % len(self.frames_chave)
+            quadro = self.frames_chave[indice]
             superficie.blit(quadro, quadro.get_rect(center=self.rect.center))
         elif self.tipo == "arma_projetil":
             balanco = round(2 * math.cos(math.radians(pygame.time.get_ticks() / 4)))
@@ -284,6 +312,88 @@ class Portal:
         superficie.blit(self.frames[self.indice_frame], self.rect)
 
 
+_cache_princesa = None
+
+
+def _carregar_frames_princesa():
+    """Carrega a spritesheet da princesa uma vez."""
+    global _cache_princesa
+    if _cache_princesa is not None:
+        return _cache_princesa
+
+    raiz = Path(__file__).resolve().parent.parent
+    caminho = raiz / "assets" / "images" / PRINCESA_SPRITESHEET
+    try:
+        folha = pygame.image.load(str(caminho))
+        if pygame.display.get_surface() is not None:
+            folha = folha.convert_alpha()
+        frames = fatiar_spritesheet(folha, PRINCESA_COLUNAS, PRINCESA_LINHAS)
+        _cache_princesa = [
+            pygame.transform.smoothscale(quadro, PRINCESA_ESCALA)
+            for quadro in frames
+        ]
+    except (pygame.error, OSError):
+        _cache_princesa = []
+    return _cache_princesa
+
+
+class Jaula:
+    """Jaula da princesa: abre com a chave e anima o resgate."""
+
+    def __init__(self, pos, tamanho=(110, 130)):
+        self.rect = pygame.Rect(0, 0, *tamanho)
+        self.rect.center = pos
+        self.aberta = False
+        self.destrancada = False
+        self.tocando = False
+        self.indice_frame = 0
+        self.tempo_frame = 0.0
+        self.frames = _carregar_frames_princesa()
+
+    def tentar_abrir(self, jogador):
+        if self.destrancada:
+            return None
+        if jogador.inventario.get("chave", 0) <= 0:
+            return "A jaula esta trancada. Encontre a chave de fenda."
+
+        jogador.inventario["chave"] -= 1
+        self.destrancada = True
+        self.indice_frame = 4
+        self.tempo_frame = 0.0
+        return "Voce usou a chave de fenda e salvou a princesa!"
+
+    def atualizar(self, dt):
+        if not self.frames:
+            if self.destrancada:
+                self.aberta = True
+            return
+
+        self.tempo_frame += dt
+        while self.tempo_frame >= PRINCESA_SEGUNDOS_POR_QUADRO:
+            self.tempo_frame -= PRINCESA_SEGUNDOS_POR_QUADRO
+
+            if not self.destrancada:
+                self.indice_frame = (self.indice_frame + 1) % 4
+                continue
+
+            if self.indice_frame < 11:
+                self.indice_frame += 1
+            else:
+                self.indice_frame = 8
+
+            if self.indice_frame >= 7:
+                self.aberta = True
+
+    def desenhar(self, superficie):
+        if self.frames:
+            quadro = self.frames[min(self.indice_frame, len(self.frames) - 1)]
+            superficie.blit(quadro, quadro.get_rect(center=self.rect.center))
+            return
+
+        pygame.draw.rect(superficie, (45, 38, 55), self.rect, border_radius=8)
+        pygame.draw.rect(superficie, (110, 110, 125), self.rect, 4, border_radius=8)
+
+
 class Sala:
     def __init__(self, id_sala, dados, raiz_projeto=None):
         self.id = id_sala
@@ -309,6 +419,11 @@ class Sala:
         config_portal = dados.get("portal")
         if config_portal:
             self.portal = Portal(**config_portal, raiz_projeto=raiz_projeto)
+
+        self.jaula = None
+        config_jaula = dados.get("jaula")
+        if config_jaula:
+            self.jaula = Jaula(**config_jaula)
 
         self.fundo = None
         caminho_fundo = dados.get("fundo")
@@ -366,6 +481,18 @@ class Sala:
         """Inimigos, tiros, drops e o portal. Devolve um aviso (texto) ou None."""
         aviso = None
 
+        if self.jaula:
+            self.jaula.atualizar(dt)
+            if not self.jaula.destrancada:
+                tocando = jogador.rect.colliderect(self.jaula.rect.inflate(6, 6))
+                if tocando and not self.jaula.tocando:
+                    aviso_jaula = self.jaula.tentar_abrir(jogador)
+                    if aviso_jaula:
+                        aviso = aviso_jaula
+                        if self.jaula.destrancada and self.portal:
+                            self.portal.ativo = True
+                self.jaula.tocando = tocando
+
         # Espada: acerta inimigos e rebate tiros.
         jogador.golpear(self.inimigos)
         if jogador.atacando:
@@ -392,13 +519,23 @@ class Sala:
             if inimigo.pode_ferir and inimigo.rect.colliderect(jogador.rect) and jogador.levar_dano(inimigo.rect.center):
                 inimigo.ao_ferir(jogador)
 
+            ataque = inimigo.hitbox_ataque()
+            if (
+                ataque
+                and ataque.colliderect(jogador.rect)
+                and jogador.levar_dano(ataque.center)
+            ):
+                inimigo.ao_ferir(jogador)
+
             if inimigo.eh_boss:
                 if inimigo.anuncio:
                     aviso, inimigo.anuncio = inimigo.anuncio, None
                 if inimigo.coracao_pendente:
                     inimigo.coracao_pendente = False
                     #NEW: A mudança de fase deixa uma poção comum para o inventário.
-                    self.drops.append(Item("pocao", LARGURA // 2, ALTURA - 5 * TILE, 18))
+                    self.drops.append(
+                        Item("pocao", LARGURA // 2, ALTURA - 5 * TILE, COLETAVEL_TAMANHO)
+                    )
                 if inimigo.limpar_projeteis:
                     inimigo.limpar_projeteis = False
                     self.projeteis_boss.clear()
@@ -414,13 +551,30 @@ class Sala:
                     self.projeteis_boss.clear()
                     x, y = inimigo.rect.center
 
-                    self.drops.append(Item("arma_projetil", x - 15, y, 18))
-                    self.drops.append(Item("cura_tudo", x + 15, y, 18))
-
-                    aviso = "Chefe derrotado! Pegue a arma e a poção cura-tudo."
+                    if isinstance(inimigo, Boss2):
+                        self.drops.append(
+                            Item("cura_tudo", x, y, COLETAVEL_TAMANHO)
+                        )
+                        self.drops.append(
+                            Item("chave", x, y + 32, COLETAVEL_TAMANHO)
+                        )
+                        aviso = (
+                            "Chefe derrotado! Pegue a poção cura-tudo "
+                            "e a chave de fenda."
+                        )
+                    else:
+                        self.drops.append(
+                            Item("arma_projetil", x - 20, y, COLETAVEL_TAMANHO)
+                        )
+                        self.drops.append(
+                            Item("cura_tudo", x + 20, y, COLETAVEL_TAMANHO)
+                        )
+                        aviso = "Chefe derrotado! Pegue a arma e a poção cura-tudo."
 
                 elif random.random() < CHANCE_POCAO:
-                    self.drops.append(Item("pocao", *inimigo.rect.center, 18))
+                    self.drops.append(
+                        Item("pocao", *inimigo.rect.center, COLETAVEL_TAMANHO)
+                    )
 
         for tiro in self.projeteis_boss:
             tiro.atualizar(dt, self)
@@ -444,14 +598,27 @@ class Sala:
                 drop.coletado = True
                 #NEW: A arma do chefe também passa pelo método comum do inventário.
                 jogador.adicionar_item("arma")
-                aviso = "Arma do chefe adquirida! O portal se abriu!"
+                aviso = "Arma do chefe adquirida!"
+            elif drop.tipo == "chave":
+                drop.coletado = True
+                jogador.adicionar_item("chave")
+                aviso = "Voce pegou a chave de fenda do ultimo chefe!"
         self.drops = [d for d in self.drops if not d.coletado]
 
         # Limpou a sala: o portal abre quando não falta recompensa no chão.
         arma_pendente = any(
             drop.tipo == "arma_projetil" and not drop.coletado for drop in self.drops
         )
-        if self.limpa and self.portal and not self.portal.ativo and not arma_pendente:
+        chave_pendente = any(
+            drop.tipo == "chave" and not drop.coletado for drop in self.drops
+        )
+        if (
+            self.limpa
+            and self.portal
+            and not self.portal.ativo
+            and not arma_pendente
+            and not chave_pendente
+        ):
             self.portal.ativo = True
             if aviso is None:
                 boss = self.boss
@@ -474,6 +641,10 @@ class Sala:
         for parede in self.paredes:
             if parede.colliderect(rect):
                 resultado.append(parede)
+
+        if self.jaula and not self.jaula.aberta and self.jaula.rect.colliderect(rect):
+            resultado.append(self.jaula.rect)
+
         return resultado
 
     def desenhar(self, superficie):
@@ -489,6 +660,9 @@ class Sala:
                             COR_PAREDE,
                             (indice_coluna * TILE, indice_linha * TILE, TILE, TILE),
                         )
+
+        if self.jaula:
+            self.jaula.desenhar(superficie)
 
         if self.portal:
             self.portal.desenhar(superficie)

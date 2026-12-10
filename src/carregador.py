@@ -36,13 +36,11 @@ def ler_coordenadas(caminho):
 
 
 
-def carregar_quadros(nome, escalar=True):
-    """Devolve os quadros de assets/images/<nome>.png."""
+def carregar_quadros(nome):
+    """Devolve os quadros de assets/images/<nome>.png já escalados."""
 
-    chave = (nome, escalar)
-
-    if chave in _cache_quadros:
-        return _cache_quadros[chave]
+    if nome in _cache_quadros:
+        return _cache_quadros[nome]
 
     quadros = None
     caminho_png = PASTA / f"{nome}.png"
@@ -61,18 +59,15 @@ def carregar_quadros(nome, escalar=True):
                 quadro = folha.subsurface(
                     pygame.Rect(x, y, largura, altura)
                 ).copy()
-
-                if escalar:
-                    quadro = pygame.transform.scale(
-                        quadro,
-                        (largura * ESCALA, altura * ESCALA)
-                    )
-
+                quadro = pygame.transform.scale(
+                    quadro,
+                    (largura * ESCALA, altura * ESCALA)
+                )
                 quadros.append(quadro)
 
         except (pygame.error, ValueError, IndexError) as erro:
             print(f"Aviso: problema em {nome} (.png/.txt): {erro}")
             quadros = None
 
-    _cache_quadros[chave] = quadros
+    _cache_quadros[nome] = quadros
     return quadros

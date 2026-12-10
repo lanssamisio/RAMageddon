@@ -1,5 +1,0 @@
-boss_perseguir1,0,0,128,128
-boss_perseguir2,0,129,128,128
-boss_perseguir3,129,0,128,128
-boss_perseguir4,129,129,128,128
-boss_perseguir5,0,258,128,128

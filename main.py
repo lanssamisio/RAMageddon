@@ -12,6 +12,7 @@ from src.config import (
     LARGURA,
     MUSICA_BOSS,
     MUSICA_BOSS2,
+    MUSICA_INTRO,
     MUSICA_PADRAO,
     TILE,
 )
@@ -19,6 +20,8 @@ from src.debug import Debug
 from src.jogador import Jogador
 from src.salas import criar_salas
 from src.transicao import Transicao
+
+TECLA_ENTRAR_PORTAL = pygame.K_e
 
 
 def desenhar_texto(superficie, fonte, texto, centro_x, y, cor=(255, 255, 255)):
@@ -31,12 +34,13 @@ def desenhar_texto(superficie, fonte, texto, centro_x, y, cor=(255, 255, 255)):
 
 
 #NEW: O HUD mostra o estado de cada categoria do inventário.
-def desenhar_coletaveis(superficie, fonte, salas, jogador):
+def desenhar_coletaveis(superficie, fonte, jogador):
     inventario = jogador.inventario
     linhas = (
         f"Espada: {int(inventario['espada'] > 0)}/1",
+        f"Chave de fenda: {int(inventario['chave'] > 0)}/1",
         f"Arma: {int(inventario['arma'] > 0)}/1",
-        f"Poções: {inventario['pocao']}/3",   
+        f"Poções: {inventario['pocao']}/3",
     )
     altura_linha = fonte.get_linesize()
     y = ALTURA - 10 - altura_linha * len(linhas)
@@ -74,11 +78,20 @@ def desenhar_barra_boss(superficie, fonte, sala):
         pygame.draw.line(superficie, (255, 255, 255), (marca, y), (marca, y + altura), 2)
 
 
+def portal_ao_alcance(sala, jogador):
+    """True quando o jogador está perto de um portal ativo."""
+    return bool(
+        sala.portal
+        and sala.portal.ativo
+        and jogador.rect.colliderect(sala.portal.rect.inflate(24, 24))
+    )
+
+
 def main():
     # --- Inicialização ---
     pygame.init()
     tela = pygame.display.set_mode((LARGURA, ALTURA))
-    tocar_musica(MUSICA_PADRAO)
+    tocar_musica(MUSICA_INTRO)
     pygame.display.set_caption("RAMargedom")
     relogio = pygame.time.Clock()
     fonte = pygame.font.Font(None, 28)
@@ -134,19 +147,25 @@ def main():
                         rodando = False
     
             tela.blit(fundo_menu, (0, 0))
-            pygame.display.flip()   
+            pygame.display.flip()
+
+    if rodando:
+        tocar_musica(MUSICA_PADRAO)
 
     while rodando:
         # dt é o tempo do frame em segundos; usar dt deixa o movimento
         # e a animação consistentes mesmo se o FPS variar.
         # DT_MAXIMO evita que uma travada faça o jogador/boss atravessar paredes.
         dt = min(relogio.tick(FPS) / 1000, DT_MAXIMO)
+        entrar_portal = False
 
         # --- 1. EVENTOS ---
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
                 rodando = False
             elif evento.type == pygame.KEYDOWN and not debug.tratar_tecla(evento.key, sala, jogador):
+                if evento.key == TECLA_ENTRAR_PORTAL:
+                    entrar_portal = True
                 jogador.tratar_evento(evento)
 
         # Limpa teclas de movimento que já foram soltas.
@@ -177,6 +196,11 @@ def main():
                     elif item.tipo == "pocao":
                         jogador.adicionar_item("pocao")
 
+                    elif item.tipo == "chave":
+                        jogador.adicionar_item("chave")
+                        mensagem = "Voce pegou a chave de fenda!"
+                        timer_mensagem = 4.0
+
             # Arma ganha do chefe: segurar o botão esquerdo mira no cursor.
             #NEW: A arma é consultada no inventário.
             if jogador.inventario["arma"] > 0 and pygame.mouse.get_pressed()[0]:
@@ -193,12 +217,12 @@ def main():
             # Perdeu todas as vidas: a sala recomeça (o boss volta na mesma fase).
             if jogador.vidas <= 0:
                 sala.reiniciar()
-                jogador.renascer()
+                jogador.renascer(sala)
                 mensagem = "Voce caiu! Tente de novo."
                 timer_mensagem = 3.0
 
-            # Única forma de trocar de sala: entrar no portal ativo.
-            if sala.portal and sala.portal.ativo and jogador.rect.colliderect(sala.portal.rect):
+            # Única forma de trocar de sala: pressionar E dentro do portal ativo.
+            if entrar_portal and portal_ao_alcance(sala, jogador):
                 sala.tiros_jogador.clear()
                 transicao.iniciar(sala.portal.destino)
         else:
@@ -206,7 +230,7 @@ def main():
             if transicao.atualizar(dt):
                 # No pico da pixelização a troca de sala não é visível.
                 sala = salas[transicao.sala_destino]
-                jogador.posicionar_na_entrada()
+                jogador.posicionar_na_entrada(sala)
                 if sala.id == 4:
                     tocar_musica(MUSICA_BOSS2)
                 elif sala.boss:
@@ -222,7 +246,7 @@ def main():
         sala.desenhar(canvas)
         jogador.desenhar(canvas)
         debug.desenhar(canvas, fonte, jogador, sala, relogio, dt, transicao)
-        desenhar_coletaveis(canvas, fonte, salas, jogador)
+        desenhar_coletaveis(canvas, fonte, jogador)
         canvas.blit(fonte.render(sala.nome, True, (255, 255, 255)), (10, 8))
         #NEW: O aviso da arma acompanha o inventário.
         if jogador.inventario["arma"] > 0:
@@ -238,6 +262,16 @@ def main():
             desenhar_texto(canvas, fonte, sala.dica, LARGURA // 2, ALTURA - 90)
         if timer_mensagem > 0:
             desenhar_texto(canvas, fonte_grande, mensagem, LARGURA // 2, ALTURA - 90, (255, 235, 120))
+
+        if not transicao.ativa and portal_ao_alcance(sala, jogador):
+            desenhar_texto(
+                canvas,
+                fonte,
+                "Pressione E para entrar no portal",
+                LARGURA // 2,
+                ALTURA - 120,
+                (170, 230, 255),
+            )
 
         # A transição faz o blit final do canvas na tela.
         transicao.desenhar(canvas, tela)
