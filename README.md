@@ -1,8 +1,8 @@
 # RAMargedom
 
-Jogo 2D inspirado em Zelda, desenvolvido em Python com Pygame-ce. [......]
+Jogo 2D desenvolvido em Python com Pygame Community Edition (`pygame-ce`). O projeto combina exploração, combate, progressão por portais, chefes e recursos de depuração.
 
-Projeto desenvolvido para a disciplina **Introdução à Programação** do Centro de Informática (CIn), Universidade Federal de Pernambuco (UFPE).
+Projeto desenvolvido para a disciplina **Introdução à Programação** do Centro de Informática, Universidade Federal de Pernambuco.
 
 ## Sobre o jogo
 

@@ -117,8 +117,14 @@ def main():
     fundo_menu = pygame.transform.scale(fundo_menu, (LARGURA, ALTURA))
 
     botao_jogar = pygame.Rect(320, 285, 160, 45)
-    botao_opcoes = pygame.Rect(300, 345, 200, 45)
-    botao_sair = pygame.Rect(330, 405, 140, 45)
+    botao_sair = pygame.Rect(330, 34, 140, 45)
+
+    # Superficies semitransparentes usadas para destacar os botoes no hover.
+    brilho_jogar = pygame.Surface(botao_jogar.size, pygame.SRCALPHA)
+    brilho_jogar.fill((255, 255, 255, 50))
+    brilho_sair = pygame.Surface(botao_sair.size, pygame.SRCALPHA)
+    brilho_sair.fill((255, 255, 255, 50))
+
     menu_ativo = True
 
     salas = criar_salas()
@@ -134,6 +140,7 @@ def main():
 
     while rodando and menu_ativo:
             relogio.tick(FPS)
+            pos_mouse = pygame.mouse.get_pos()
     
             for evento in pygame.event.get():
                 if evento.type == pygame.QUIT:
@@ -141,12 +148,17 @@ def main():
                 elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
                     if botao_jogar.collidepoint(evento.pos):
                         menu_ativo = False
-                    elif botao_opcoes.collidepoint(evento.pos):
-                        pass    
                     elif botao_sair.collidepoint(evento.pos):
                         rodando = False
     
             tela.blit(fundo_menu, (0, 0))
+
+            # Desenha o brilho sobre o fundo quando o mouse esta sobre cada botao.
+            if botao_jogar.collidepoint(pos_mouse):
+                tela.blit(brilho_jogar, botao_jogar.topleft)
+            if botao_sair.collidepoint(pos_mouse):
+                tela.blit(brilho_sair, botao_sair.topleft)
+
             pygame.display.flip()
 
     if rodando:
