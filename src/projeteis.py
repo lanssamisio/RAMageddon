@@ -1,5 +1,7 @@
 """Projéteis do chefe e da arma de tiro do jogador."""
 
+from pathlib import Path
+
 import math
 
 import pygame
@@ -33,10 +35,35 @@ class Projetil:
 
 
 class TiroJogador(Projetil):
-    """Tiro da arma ganha do chefe, disparado na direção do mouse."""
+    "tiro da arma"
 
     TAMANHO = ARMA_TIRO_TAMANHO
     COR = (70, 210, 255)
+    imagem = None
+
+    def __init__(self, centro, direcao, velocidade):
+        super().__init__(centro, direcao, velocidade)
+
+        if TiroJogador.imagem is None:
+            raiz = Path(__file__).resolve().parent.parent
+
+            caminho = raiz / "assets" / "images" / "tiro_arma.png"
+
+            imagem_original = pygame.image.load(
+                str(caminho)
+            ).convert_alpha()
+
+            TiroJogador.imagem = pygame.transform.scale(
+                imagem_original,
+                (self.TAMANHO, self.TAMANHO)
+            )
+
+    def desenhar(self, superficie):
+        posicao = TiroJogador.imagem.get_rect(
+            center=self.rect.center
+        )
+
+        superficie.blit(TiroJogador.imagem, posicao)
 
 
 class ProjetilRoxo(Projetil):
