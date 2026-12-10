@@ -170,6 +170,7 @@ class Item:
         self.frames_pocao = []
         self.frames_cura_tudo = []
         self.frames_chave = []
+        self.imagem_arma = None
 
         if tipo == "espada":
             raiz = Path(raiz_projeto) if raiz_projeto else Path(__file__).resolve().parent.parent
@@ -179,6 +180,13 @@ class Item:
                 pygame.transform.scale(quadro, ESPADA_ESCALA)
                 for quadro in fatiar_spritesheet(folha, ESPADA_COLUNAS, ESPADA_LINHAS)
             ]
+
+        if tipo == "arma_projetil":
+            raiz = Path(raiz_projeto) if raiz_projeto else Path(__file__).resolve().parent.parent
+            caminho = raiz / "assets" / "images" / "sprite_arma.png"
+
+            imagem = pygame.image.load(str(caminho)).convert_alpha()
+            self.imagem_arma = pygame.transform.scale(imagem, (48, 48))
 
         if tipo == "pocao":
             raiz = Path(raiz_projeto) if raiz_projeto else Path(__file__).resolve().parent.parent
@@ -248,7 +256,12 @@ class Item:
             superficie.blit(quadro, quadro.get_rect(center=self.rect.center))
         elif self.tipo == "arma_projetil":
             balanco = round(2 * math.cos(math.radians(pygame.time.get_ticks() / 4)))
-            pygame.draw.rect(superficie, (255, 150, 30), self.rect.move(0, balanco))
+
+            posicao = self.imagem_arma.get_rect(
+                midbottom=(centro_x, centro_y + 22 + balanco)
+            )
+
+            superficie.blit(self.imagem_arma, posicao)
 
         #NEW: A poção cura-tudo usa animação e arte próprias.
         elif self.tipo == "cura_tudo":

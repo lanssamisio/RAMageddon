@@ -72,7 +72,7 @@ ESPADA_DANO = 5  #NEW: Dano ajustado.
 # Arma de projéteis ganha ao derrotar o chefe (mouse).
 ARMA_TIRO_VELOCIDADE = 430   # px/s
 ARMA_TIRO_DANO = 1
-ARMA_TIRO_TAMANHO = 8
+ARMA_TIRO_TAMANHO = 24
 ARMA_TIRO_COOLDOWN = 0.25    # s entre tiros
 
 # --- Inimigos comuns ---
