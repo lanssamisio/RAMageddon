@@ -65,7 +65,7 @@ JOGADOR_VIDAS = 3
 JOGADOR_INVULNERAVEL = 1.2   # s sem levar dano depois de ser atingido
 JOGADOR_RECUO = 320          # px/s do empurrão ao ser atingido
 JOGADOR_RECUO_TEMPO = 0.14   # s de empurrão (sem controle)
-ESPADA_DANO = 10
+ESPADA_DANO = 5
 
 # Arma de projéteis ganha ao derrotar o chefe (mouse).
 ARMA_TIRO_VELOCIDADE = 430   # px/s
